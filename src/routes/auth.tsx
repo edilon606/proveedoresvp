@@ -4,6 +4,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { recoverFirstAdminIfNeeded } from "@/lib/admin-recovery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -62,6 +63,8 @@ function AuthPage() {
       if (error) throw error;
       const uid = data.user?.id;
       if (!uid) throw new Error("No se pudo iniciar sesión.");
+
+      await recoverFirstAdminIfNeeded();
 
       const { data: profile, error: pErr } = await supabase
         .from("profiles")

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { recoverFirstAdminIfNeeded } from "@/lib/admin-recovery";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session, User } from "@supabase/supabase-js";
 
@@ -50,16 +51,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       // Defer DB call to avoid deadlock inside listener
-      setTimeout(() => loadProfile(s?.user?.id ?? null), 0);
+      setTimeout(async () => {
+        if (s?.user) await recoverFirstAdminIfNeeded();
+        await loadProfile(s?.user?.id ?? null);
+      }, 0);
     });
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
+      if (data.session?.user) await recoverFirstAdminIfNeeded();
       loadProfile(data.session?.user?.id ?? null).finally(() => setLoading(false));
     });
     return () => sub.subscription.unsubscribe();
   }, []);
 
   const refresh = async () => {
+    if (session?.user) await recoverFirstAdminIfNeeded();
     await loadProfile(session?.user?.id ?? null);
   };
 
