@@ -17,7 +17,7 @@ export interface Profile {
   telefono: string | null;
 }
 
-async function recoverFirstAdminIfNeeded() {
+export async function recoverFirstAdminIfNeeded() {
   const { data, error } = await supabase.rpc("recover_first_admin");
   if (error) {
     console.error("Error al validar recuperación del primer administrador:", error.message);
