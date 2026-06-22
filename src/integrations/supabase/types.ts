@@ -122,6 +122,96 @@ export type Database = {
         }
         Relationships: []
       }
+      purchases: {
+        Row: {
+          buyer_id: string
+          cantidad: number
+          costo_por_dia: number
+          created_at: string
+          department_id: string
+          dias_abasto: number
+          factura_url: string | null
+          fecha_compra: string
+          id: string
+          material_id: string
+          observaciones: string | null
+          precio_total: number
+          precio_unitario: number
+          supplier_id: string
+          unidad: string
+        }
+        Insert: {
+          buyer_id: string
+          cantidad: number
+          costo_por_dia: number
+          created_at?: string
+          department_id: string
+          dias_abasto: number
+          factura_url?: string | null
+          fecha_compra: string
+          id?: string
+          material_id: string
+          observaciones?: string | null
+          precio_total: number
+          precio_unitario: number
+          supplier_id: string
+          unidad: string
+        }
+        Update: {
+          buyer_id?: string
+          cantidad?: number
+          costo_por_dia?: number
+          created_at?: string
+          department_id?: string
+          dias_abasto?: number
+          factura_url?: string | null
+          fecha_compra?: string
+          id?: string
+          material_id?: string
+          observaciones?: string | null
+          precio_total?: number
+          precio_unitario?: number
+          supplier_id?: string
+          unidad?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchases_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchases_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchases_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchases_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchases_unidad_fkey"
+            columns: ["unidad"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       units: {
         Row: {
           code: string
@@ -203,6 +293,27 @@ export type Database = {
           nombre: string
           rfc: string
           telefono: string
+        }[]
+      }
+      material_price_analysis: {
+        Args: { _material_id: string }
+        Returns: {
+          maximo: number
+          minimo: number
+          num_compras: number
+          promedio: number
+          ultimo: number
+          variacion_pct: number
+        }[]
+      }
+      purchases_stats: {
+        Args: never
+        Returns: {
+          insumo_top: string
+          num_compras: number
+          proveedor_top: string
+          total_anio: number
+          total_mes: number
         }[]
       }
       register_profile: {
