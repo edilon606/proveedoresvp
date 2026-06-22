@@ -14,6 +14,75 @@ export type Database = {
   }
   public: {
     Tables: {
+      departments: {
+        Row: {
+          activo: boolean
+          created_at: string
+          descripcion: string | null
+          id: string
+          nombre: string
+        }
+        Insert: {
+          activo?: boolean
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre: string
+        }
+        Update: {
+          activo?: boolean
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre?: string
+        }
+        Relationships: []
+      }
+      materials: {
+        Row: {
+          activo: boolean
+          created_at: string
+          department_id: string
+          descripcion: string | null
+          id: string
+          nombre: string
+          unidad_default: string
+        }
+        Insert: {
+          activo?: boolean
+          created_at?: string
+          department_id: string
+          descripcion?: string | null
+          id?: string
+          nombre: string
+          unidad_default: string
+        }
+        Update: {
+          activo?: boolean
+          created_at?: string
+          department_id?: string
+          descripcion?: string | null
+          id?: string
+          nombre?: string
+          unidad_default?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "materials_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "materials_unidad_default_fkey"
+            columns: ["unidad_default"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           apellido: string
@@ -50,6 +119,21 @@ export type Database = {
           rfc?: string | null
           rol?: Database["public"]["Enums"]["app_role"]
           telefono?: string | null
+        }
+        Relationships: []
+      }
+      units: {
+        Row: {
+          code: string
+          label: string
+        }
+        Insert: {
+          code: string
+          label: string
+        }
+        Update: {
+          code?: string
+          label?: string
         }
         Relationships: []
       }
@@ -107,6 +191,20 @@ export type Database = {
         Returns: boolean
       }
       is_approved_admin: { Args: { _user_id: string }; Returns: boolean }
+      list_suppliers: {
+        Args: never
+        Returns: {
+          apellido: string
+          created_at: string
+          email: string
+          empresa: string
+          estado: Database["public"]["Enums"]["user_status"]
+          id: string
+          nombre: string
+          rfc: string
+          telefono: string
+        }[]
+      }
       register_profile: {
         Args: {
           p_apellido: string
@@ -125,6 +223,15 @@ export type Database = {
           _user_id: string
         }
         Returns: undefined
+      }
+      suppliers_stats: {
+        Args: never
+        Returns: {
+          activos: number
+          pendientes: number
+          rechazados: number
+          total: number
+        }[]
       }
     }
     Enums: {
