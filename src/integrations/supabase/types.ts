@@ -316,6 +316,15 @@ export type Database = {
           total_mes: number
         }[]
       }
+      recover_first_admin: {
+        Args: never
+        Returns: {
+          approved_admins: number
+          message: string
+          promoted_admin_id: string
+          recovered: boolean
+        }[]
+      }
       register_profile: {
         Args: {
           p_apellido: string
