@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tansta
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package } from "lucide-react";
+import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package, Receipt } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthLayout,
@@ -66,6 +66,11 @@ function AuthLayout() {
                 <Link to="/materials">
                   <Button variant={location.pathname === "/materials" ? "secondary" : "ghost"} size="sm">
                     <Package className="h-4 w-4 mr-1.5" /> Insumos
+                  </Button>
+                </Link>
+                <Link to="/purchases">
+                  <Button variant={location.pathname.startsWith("/purchases") ? "secondary" : "ghost"} size="sm">
+                    <Receipt className="h-4 w-4 mr-1.5" /> Compras
                   </Button>
                 </Link>
               </>
