@@ -52,20 +52,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       // Defer DB call to avoid deadlock inside listener
       setTimeout(async () => {
-        await recoverFirstAdminIfNeeded();
+        if (s?.user) await recoverFirstAdminIfNeeded();
         await loadProfile(s?.user?.id ?? null);
       }, 0);
     });
     supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
-      await recoverFirstAdminIfNeeded();
+      if (data.session?.user) await recoverFirstAdminIfNeeded();
       loadProfile(data.session?.user?.id ?? null).finally(() => setLoading(false));
     });
     return () => sub.subscription.unsubscribe();
   }, []);
 
   const refresh = async () => {
-    await recoverFirstAdminIfNeeded();
+    if (session?.user) await recoverFirstAdminIfNeeded();
     await loadProfile(session?.user?.id ?? null);
   };
 
