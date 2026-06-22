@@ -17,6 +17,20 @@ export interface Profile {
   telefono: string | null;
 }
 
+async function recoverFirstAdminIfNeeded() {
+  const { data, error } = await supabase.rpc("recover_first_admin");
+  if (error) {
+    console.error("Error al validar recuperación del primer administrador:", error.message);
+    return;
+  }
+
+  const result = data?.[0];
+  console.info("Administradores aprobados encontrados:", result?.approved_admins ?? 0);
+  if (result?.recovered) {
+    console.info("Administrador recuperado automáticamente.");
+  }
+}
+
 interface AuthContextValue {
   session: Session | null;
   user: User | null;
@@ -50,16 +64,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       // Defer DB call to avoid deadlock inside listener
-      setTimeout(() => loadProfile(s?.user?.id ?? null), 0);
+      setTimeout(async () => {
+        await recoverFirstAdminIfNeeded();
+        await loadProfile(s?.user?.id ?? null);
+      }, 0);
     });
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
+      await recoverFirstAdminIfNeeded();
       loadProfile(data.session?.user?.id ?? null).finally(() => setLoading(false));
     });
     return () => sub.subscription.unsubscribe();
   }, []);
 
   const refresh = async () => {
+    await recoverFirstAdminIfNeeded();
     await loadProfile(session?.user?.id ?? null);
   };
 
