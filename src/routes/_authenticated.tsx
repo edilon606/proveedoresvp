@@ -1,0 +1,73 @@
+import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { ShoppingCart, LogOut, LayoutDashboard, UserCheck } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated")({
+  component: AuthLayout,
+});
+
+function AuthLayout() {
+  const { session, profile, loading, signOut } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (loading) return;
+    if (!session) navigate({ to: "/auth" });
+    else if (profile && profile.estado !== "aprobado") {
+      signOut().then(() => navigate({ to: "/auth" }));
+    }
+  }, [session, profile, loading, navigate, signOut]);
+
+  if (loading || !session || !profile) {
+    return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Cargando…</div>;
+  }
+
+  const isAdmin = profile.rol === "admin";
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-card sticky top-0 z-10">
+        <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between gap-4">
+          <Link to="/dashboard" className="flex items-center gap-2">
+            <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
+              <ShoppingCart className="h-4 w-4" />
+            </div>
+            <span className="font-semibold">Compras</span>
+          </Link>
+
+          <nav className="flex items-center gap-1">
+            <Link to="/dashboard">
+              <Button variant={location.pathname === "/dashboard" ? "secondary" : "ghost"} size="sm">
+                <LayoutDashboard className="h-4 w-4 mr-1.5" /> Dashboard
+              </Button>
+            </Link>
+            {isAdmin && (
+              <Link to="/approvals">
+                <Button variant={location.pathname === "/approvals" ? "secondary" : "ghost"} size="sm">
+                  <UserCheck className="h-4 w-4 mr-1.5" /> Aprobaciones
+                </Button>
+              </Link>
+            )}
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex flex-col text-right text-xs">
+              <span className="font-medium leading-tight">{profile.nombre} {profile.apellido}</span>
+              <span className="text-muted-foreground capitalize">{profile.rol}</span>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => { signOut().then(() => navigate({ to: "/auth" })); }} aria-label="Cerrar sesión">
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
