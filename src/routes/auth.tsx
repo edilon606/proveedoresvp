@@ -134,9 +134,9 @@ function AuthPage() {
         p_apellido: apellido.trim(),
         p_email: email.trim(),
         p_rol: rol,
-        p_empresa: rol === "proveedor" ? empresa.trim() : null,
-        p_rfc: rol === "proveedor" ? rfc.trim() : null,
-        p_telefono: rol === "proveedor" ? telefono.trim() : null,
+        p_empresa: rol === "proveedor" ? empresa.trim() : undefined,
+        p_rfc: rol === "proveedor" ? rfc.trim() : undefined,
+        p_telefono: rol === "proveedor" ? telefono.trim() : undefined,
       });
       if (rpcError) throw rpcError;
 
