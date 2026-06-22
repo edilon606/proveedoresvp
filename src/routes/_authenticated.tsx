@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tansta
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, LogOut, LayoutDashboard, UserCheck } from "lucide-react";
+import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthLayout,
@@ -38,7 +38,7 @@ function AuthLayout() {
             <span className="font-semibold">Compras</span>
           </Link>
 
-          <nav className="flex items-center gap-1">
+          <nav className="flex items-center gap-1 flex-wrap">
             <Link to="/dashboard">
               <Button variant={location.pathname === "/dashboard" ? "secondary" : "ghost"} size="sm">
                 <LayoutDashboard className="h-4 w-4 mr-1.5" /> Dashboard
@@ -51,7 +51,34 @@ function AuthLayout() {
                 </Button>
               </Link>
             )}
+            {(isAdmin || profile.rol === "compras") && (
+              <>
+                <Link to="/suppliers">
+                  <Button variant={location.pathname.startsWith("/suppliers") ? "secondary" : "ghost"} size="sm">
+                    <Building2 className="h-4 w-4 mr-1.5" /> Proveedores
+                  </Button>
+                </Link>
+                <Link to="/departments">
+                  <Button variant={location.pathname === "/departments" ? "secondary" : "ghost"} size="sm">
+                    <FolderTree className="h-4 w-4 mr-1.5" /> Departamentos
+                  </Button>
+                </Link>
+                <Link to="/materials">
+                  <Button variant={location.pathname === "/materials" ? "secondary" : "ghost"} size="sm">
+                    <Package className="h-4 w-4 mr-1.5" /> Insumos
+                  </Button>
+                </Link>
+              </>
+            )}
+            {profile.rol === "proveedor" && (
+              <Link to="/my-profile">
+                <Button variant={location.pathname === "/my-profile" ? "secondary" : "ghost"} size="sm">
+                  <Building2 className="h-4 w-4 mr-1.5" /> Mi perfil
+                </Button>
+              </Link>
+            )}
           </nav>
+
 
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex flex-col text-right text-xs">
