@@ -14,16 +14,122 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          apellido: string
+          created_at: string
+          email: string
+          empresa: string | null
+          estado: Database["public"]["Enums"]["user_status"]
+          id: string
+          nombre: string
+          rfc: string | null
+          rol: Database["public"]["Enums"]["app_role"]
+          telefono: string | null
+        }
+        Insert: {
+          apellido: string
+          created_at?: string
+          email: string
+          empresa?: string | null
+          estado?: Database["public"]["Enums"]["user_status"]
+          id: string
+          nombre: string
+          rfc?: string | null
+          rol: Database["public"]["Enums"]["app_role"]
+          telefono?: string | null
+        }
+        Update: {
+          apellido?: string
+          created_at?: string
+          email?: string
+          empresa?: string | null
+          estado?: Database["public"]["Enums"]["user_status"]
+          id?: string
+          nombre?: string
+          rfc?: string | null
+          rol?: Database["public"]["Enums"]["app_role"]
+          telefono?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      admin_stats: {
+        Args: never
+        Returns: {
+          compradores_activos: number
+          pendientes: number
+          proveedores_activos: number
+          total_usuarios: number
+        }[]
+      }
+      get_my_profile: {
+        Args: never
+        Returns: {
+          apellido: string
+          email: string
+          empresa: string
+          estado: Database["public"]["Enums"]["user_status"]
+          id: string
+          nombre: string
+          rfc: string
+          rol: Database["public"]["Enums"]["app_role"]
+          telefono: string
+        }[]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_approved_admin: { Args: { _user_id: string }; Returns: boolean }
+      register_profile: {
+        Args: {
+          p_apellido: string
+          p_email: string
+          p_empresa?: string
+          p_nombre: string
+          p_rfc?: string
+          p_rol: Database["public"]["Enums"]["app_role"]
+          p_telefono?: string
+        }
+        Returns: Database["public"]["Enums"]["user_status"]
+      }
+      set_user_status: {
+        Args: {
+          _status: Database["public"]["Enums"]["user_status"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "compras" | "proveedor"
+      user_status: "pendiente" | "aprobado" | "rechazado"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +256,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "compras", "proveedor"],
+      user_status: ["pendiente", "aprobado", "rechazado"],
+    },
   },
 } as const
