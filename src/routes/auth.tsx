@@ -101,7 +101,7 @@ function AuthPage() {
         nombre: z.string().trim().min(1, "Nombre requerido").max(80),
         apellido: z.string().trim().min(1, "Apellido requerido").max(80),
         email: z.string().trim().email("Correo inválido").max(255),
-        pass: z.string().min(8, "Mínimo 8 caracteres").max(72),
+        pass: z.string().min(4, "Mínimo 4 caracteres").max(72),
         pass2: z.string(),
       }).refine((d) => d.pass === d.pass2, { message: "Las contraseñas no coinciden", path: ["pass2"] });
 
