@@ -48,6 +48,17 @@ function ApprovalsPage() {
     setActingId(null);
   };
 
+  const deleteUser = async (id: string) => {
+    setActingId(id);
+    const { error } = await supabase.rpc("admin_delete_user", { _user_id: id });
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Usuario eliminado");
+      await load();
+    }
+    setActingId(null);
+  };
+
   const statusBadge = (s: string) => {
     const map: Record<string, string> = {
       pendiente: "bg-warning/15 text-warning-foreground border-warning/40",
