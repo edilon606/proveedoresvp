@@ -1,0 +1,220 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState, useCallback } from "react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
+import { usePermissions } from "@/hooks/use-permissions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Eye, Gavel } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/tenders")({
+  head: () => ({ meta: [{ title: "Licitaciones" }] }),
+  component: TendersPage,
+});
+
+interface Tender {
+  id: string; material_id: string; category_id: string;
+  cantidad: number; unidad: string; fecha_limite: string;
+  comentarios: string | null; estado: "abierta" | "cerrada" | "adjudicada";
+  created_at: string;
+}
+interface Material { id: string; nombre: string; category_id: string | null; unidad_default: string; }
+interface Category { id: string; nombre: string; }
+interface Unit { code: string; label: string; }
+
+function TendersPage() {
+  const { profile } = useAuth();
+  const { isAdmin, isCompras, isProveedor } = usePermissions();
+  const canManage = isAdmin || isCompras;
+
+  const [rows, setRows] = useState<Tender[] | null>(null);
+  const [materials, setMaterials] = useState<Material[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [filterEstado, setFilterEstado] = useState<string>("__all");
+
+  const [open, setOpen] = useState(false);
+  const [categoryId, setCategoryId] = useState("");
+  const [materialId, setMaterialId] = useState("");
+  const [cantidad, setCantidad] = useState("");
+  const [unidad, setUnidad] = useState("");
+  const [fechaLimite, setFechaLimite] = useState("");
+  const [comentarios, setComentarios] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    const [tR, mR, cR, uR] = await Promise.all([
+      supabase.from("tenders").select("*").order("created_at", { ascending: false }),
+      supabase.from("materials").select("id,nombre,category_id,unidad_default").order("nombre"),
+      supabase.from("supplier_categories").select("id,nombre").eq("activo", true).order("nombre"),
+      supabase.from("units").select("code,label").order("code"),
+    ]);
+    if (tR.error) toast.error(tR.error.message);
+    setRows((tR.data as Tender[]) ?? []);
+    setMaterials((mR.data as Material[]) ?? []);
+    setCategories((cR.data as Category[]) ?? []);
+    setUnits((uR.data as Unit[]) ?? []);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const matName = (id: string) => materials.find((m) => m.id === id)?.nombre ?? "—";
+  const catName = (id: string) => categories.find((c) => c.id === id)?.nombre ?? "—";
+
+  const onMaterialChange = (id: string) => {
+    setMaterialId(id);
+    const m = materials.find((x) => x.id === id);
+    if (m) {
+      if (m.category_id && !categoryId) setCategoryId(m.category_id);
+      if (!unidad) setUnidad(m.unidad_default);
+    }
+  };
+
+  const create = async () => {
+    if (!profile) return;
+    try {
+      const v = z.object({
+        materialId: z.string().uuid("Selecciona un insumo"),
+        categoryId: z.string().uuid("Selecciona una categoría"),
+        cantidad: z.coerce.number().positive("Cantidad debe ser > 0"),
+        unidad: z.string().min(1, "Selecciona una unidad"),
+        fechaLimite: z.string().min(1, "Fecha límite requerida"),
+      }).parse({ materialId, categoryId, cantidad, unidad, fechaLimite });
+      setSaving(true);
+      const { data, error } = await supabase.from("tenders").insert({
+        material_id: v.materialId, category_id: v.categoryId,
+        cantidad: v.cantidad, unidad: v.unidad, fecha_limite: v.fechaLimite,
+        comentarios: comentarios.trim() || null,
+        created_by: profile.id,
+      }).select("id").single();
+      if (error) throw error;
+      await supabase.from("tender_history").insert({ tender_id: data!.id, evento: "creada", actor_id: profile.id });
+      toast.success("Licitación creada");
+      setOpen(false);
+      setMaterialId(""); setCategoryId(""); setCantidad(""); setUnidad(""); setFechaLimite(""); setComentarios("");
+      await load();
+    } catch (err) {
+      toast.error(err instanceof z.ZodError ? err.errors[0].message : err instanceof Error ? err.message : "Error");
+    } finally { setSaving(false); }
+  };
+
+  const filtered = rows?.filter((r) => filterEstado === "__all" || r.estado === filterEstado);
+
+  const badgeFor = (e: Tender["estado"]) => {
+    const cls = e === "abierta" ? "bg-success/15 text-success border-success/40"
+      : e === "adjudicada" ? "bg-primary/15 text-primary border-primary/40"
+      : "bg-muted text-muted-foreground";
+    return <Badge variant="outline" className={cls}>{e}</Badge>;
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-2"><Gavel className="h-7 w-7" /> Licitaciones</h1>
+          <p className="text-muted-foreground">
+            {isProveedor ? "Licitaciones disponibles para tus categorías" : "Crea licitaciones y compara cotizaciones"}
+          </p>
+        </div>
+        <div className="flex gap-2 items-center">
+          <Select value={filterEstado} onValueChange={setFilterEstado}>
+            <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all">Todos los estados</SelectItem>
+              <SelectItem value="abierta">Abiertas</SelectItem>
+              <SelectItem value="cerrada">Cerradas</SelectItem>
+              <SelectItem value="adjudicada">Adjudicadas</SelectItem>
+            </SelectContent>
+          </Select>
+          {canManage && (
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1.5" /> Nueva</Button></DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader><DialogTitle>Nueva licitación</DialogTitle></DialogHeader>
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label>Insumo</Label>
+                    <Select value={materialId} onValueChange={onMaterialChange}>
+                      <SelectTrigger><SelectValue placeholder="Selecciona…" /></SelectTrigger>
+                      <SelectContent>{materials.map((m) => <SelectItem key={m.id} value={m.id}>{m.nombre}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Categoría</Label>
+                    <Select value={categoryId} onValueChange={setCategoryId}>
+                      <SelectTrigger><SelectValue placeholder="Selecciona…" /></SelectTrigger>
+                      <SelectContent>{categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5"><Label>Cantidad</Label><Input type="number" step="0.001" min="0" value={cantidad} onChange={(e) => setCantidad(e.target.value)} /></div>
+                    <div className="space-y-1.5">
+                      <Label>Unidad</Label>
+                      <Select value={unidad} onValueChange={setUnidad}>
+                        <SelectTrigger><SelectValue placeholder="Selecciona…" /></SelectTrigger>
+                        <SelectContent>{units.map((u) => <SelectItem key={u.code} value={u.code}>{u.label} ({u.code})</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5"><Label>Fecha límite</Label><Input type="date" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} /></div>
+                  <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={3} value={comentarios} onChange={(e) => setComentarios(e.target.value)} /></div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
+                  <Button onClick={create} disabled={saving}>{saving ? "Guardando…" : "Crear"}</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader><CardTitle>Listado</CardTitle></CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Producto</TableHead>
+                  <TableHead className="hidden sm:table-cell">Categoría</TableHead>
+                  <TableHead>Cantidad</TableHead>
+                  <TableHead className="hidden sm:table-cell">Fecha límite</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows === null && <TableRow><TableCell colSpan={6} className="text-center py-6 text-muted-foreground">Cargando…</TableCell></TableRow>}
+                {filtered?.length === 0 && <TableRow><TableCell colSpan={6} className="text-center py-6 text-muted-foreground">Sin licitaciones</TableCell></TableRow>}
+                {filtered?.map((t) => (
+                  <TableRow key={t.id}>
+                    <TableCell className="font-medium">{matName(t.material_id)}</TableCell>
+                    <TableCell className="hidden sm:table-cell text-muted-foreground">{catName(t.category_id)}</TableCell>
+                    <TableCell>{Number(t.cantidad)} {t.unidad}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{t.fecha_limite}</TableCell>
+                    <TableCell>{badgeFor(t.estado)}</TableCell>
+                    <TableCell className="text-right">
+                      <Link to="/tenders/$id" params={{ id: t.id }}>
+                        <Button size="sm" variant="ghost"><Eye className="h-4 w-4 mr-1.5" /> Ver</Button>
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
