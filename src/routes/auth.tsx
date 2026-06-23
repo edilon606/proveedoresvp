@@ -130,21 +130,18 @@ function AuthPage() {
           telefono: z.string().trim().min(7, "Teléfono requerido").max(20),
         });
         provSchema.parse({ empresa, rfc, telefono });
+        if (selectedCats.length === 0) throw new Error("Selecciona al menos una categoría");
       }
 
       const redirectUrl = `${window.location.origin}/dashboard`;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password: pass,
-        options: {
-          emailRedirectTo: redirectUrl,
-          data: { nombre, apellido },
-        },
+        options: { emailRedirectTo: redirectUrl, data: { nombre, apellido } },
       });
       if (error) throw error;
       if (!data.user) throw new Error("No se pudo crear la cuenta.");
 
-      // Call RPC to create profile (auth user just created; auto-confirm is on so session exists)
       const { data: statusData, error: rpcError } = await supabase.rpc("register_profile", {
         p_nombre: nombre.trim(),
         p_apellido: apellido.trim(),
@@ -153,14 +150,19 @@ function AuthPage() {
         p_empresa: rol === "proveedor" ? empresa.trim() : undefined,
         p_rfc: rol === "proveedor" ? rfc.trim() : undefined,
         p_telefono: rol === "proveedor" ? telefono.trim() : undefined,
-      });
+        p_categorias: rol === "proveedor" ? selectedCats : undefined,
+      } as never);
       if (rpcError) throw rpcError;
 
-      const status = statusData as "pendiente" | "aprobado";
+      const status = statusData as "pendiente" | "aprobado" | "licitante";
 
-      if (status === "aprobado") {
+      if (status === "aprobado" || status === "licitante") {
         await refresh();
-        toast.success("Cuenta creada y aprobada. ¡Bienvenido!");
+        if (status === "licitante") {
+          toast.success("Cuenta creada como Licitante. Ya puedes participar en licitaciones de tus categorías.");
+        } else {
+          toast.success("Cuenta creada y aprobada. ¡Bienvenido!");
+        }
         navigate({ to: "/dashboard" });
       } else {
         await supabase.auth.signOut();
