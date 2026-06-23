@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tansta
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package, Receipt } from "lucide-react";
+import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package, Receipt, Tags, Gavel } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthLayout,
@@ -16,8 +16,9 @@ function AuthLayout() {
   useEffect(() => {
     if (loading) return;
     if (!session) navigate({ to: "/auth" });
-    else if (profile && profile.estado !== "aprobado") {
-      signOut().then(() => navigate({ to: "/auth" }));
+    else if (profile) {
+      const allowed = profile.estado === "aprobado" || (profile.rol === "proveedor" && profile.estado === "licitante");
+      if (!allowed) signOut().then(() => navigate({ to: "/auth" }));
     }
   }, [session, profile, loading, navigate, signOut]);
 
@@ -26,6 +27,7 @@ function AuthLayout() {
   }
 
   const isAdmin = profile.rol === "admin";
+  const isProveedor = profile.rol === "proveedor";
 
   return (
     <div className="min-h-screen bg-background">
@@ -58,6 +60,11 @@ function AuthLayout() {
                     <Building2 className="h-4 w-4 mr-1.5" /> Proveedores
                   </Button>
                 </Link>
+                <Link to="/categories">
+                  <Button variant={location.pathname === "/categories" ? "secondary" : "ghost"} size="sm">
+                    <Tags className="h-4 w-4 mr-1.5" /> Categorías
+                  </Button>
+                </Link>
                 <Link to="/departments">
                   <Button variant={location.pathname === "/departments" ? "secondary" : "ghost"} size="sm">
                     <FolderTree className="h-4 w-4 mr-1.5" /> Departamentos
@@ -75,7 +82,12 @@ function AuthLayout() {
                 </Link>
               </>
             )}
-            {profile.rol === "proveedor" && (
+            <Link to="/tenders">
+              <Button variant={location.pathname.startsWith("/tenders") ? "secondary" : "ghost"} size="sm">
+                <Gavel className="h-4 w-4 mr-1.5" /> Licitaciones
+              </Button>
+            </Link>
+            {isProveedor && (
               <Link to="/my-profile">
                 <Button variant={location.pathname === "/my-profile" ? "secondary" : "ghost"} size="sm">
                   <Building2 className="h-4 w-4 mr-1.5" /> Mi perfil

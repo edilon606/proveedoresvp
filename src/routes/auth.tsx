@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ShoppingCart } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
@@ -51,6 +52,17 @@ function AuthPage() {
   const [rfc, setRfc] = useState("");
   const [telefono, setTelefono] = useState("");
   const [regLoading, setRegLoading] = useState(false);
+  const [categories, setCategories] = useState<{ id: string; nombre: string }[]>([]);
+  const [selectedCats, setSelectedCats] = useState<string[]>([]);
+
+  useEffect(() => {
+    supabase.from("supplier_categories").select("id,nombre").eq("activo", true).order("nombre")
+      .then(({ data }) => setCategories((data as { id: string; nombre: string }[]) ?? []));
+  }, []);
+
+  const toggleCat = (id: string) => {
+    setSelectedCats((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,7 +91,8 @@ function AuthPage() {
         return;
       }
 
-      if (profile.estado !== "aprobado") {
+      const allowed = profile.estado === "aprobado" || profile.estado === "licitante";
+      if (!allowed) {
         await supabase.auth.signOut();
         toast.error(STATUS_MESSAGES[profile.estado] ?? "Acceso no permitido.");
         return;
@@ -117,21 +130,18 @@ function AuthPage() {
           telefono: z.string().trim().min(7, "Teléfono requerido").max(20),
         });
         provSchema.parse({ empresa, rfc, telefono });
+        if (selectedCats.length === 0) throw new Error("Selecciona al menos una categoría");
       }
 
       const redirectUrl = `${window.location.origin}/dashboard`;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password: pass,
-        options: {
-          emailRedirectTo: redirectUrl,
-          data: { nombre, apellido },
-        },
+        options: { emailRedirectTo: redirectUrl, data: { nombre, apellido } },
       });
       if (error) throw error;
       if (!data.user) throw new Error("No se pudo crear la cuenta.");
 
-      // Call RPC to create profile (auth user just created; auto-confirm is on so session exists)
       const { data: statusData, error: rpcError } = await supabase.rpc("register_profile", {
         p_nombre: nombre.trim(),
         p_apellido: apellido.trim(),
@@ -140,14 +150,19 @@ function AuthPage() {
         p_empresa: rol === "proveedor" ? empresa.trim() : undefined,
         p_rfc: rol === "proveedor" ? rfc.trim() : undefined,
         p_telefono: rol === "proveedor" ? telefono.trim() : undefined,
-      });
+        p_categorias: rol === "proveedor" ? selectedCats : undefined,
+      } as never);
       if (rpcError) throw rpcError;
 
-      const status = statusData as "pendiente" | "aprobado";
+      const status = statusData as "pendiente" | "aprobado" | "licitante";
 
-      if (status === "aprobado") {
+      if (status === "aprobado" || status === "licitante") {
         await refresh();
-        toast.success("Cuenta creada y aprobada. ¡Bienvenido!");
+        if (status === "licitante") {
+          toast.success("Cuenta creada como Licitante. Ya puedes participar en licitaciones de tus categorías.");
+        } else {
+          toast.success("Cuenta creada y aprobada. ¡Bienvenido!");
+        }
         navigate({ to: "/dashboard" });
       } else {
         await supabase.auth.signOut();
@@ -263,6 +278,22 @@ function AuthPage() {
                           <Label htmlFor="tel">Teléfono *</Label>
                           <Input id="tel" required value={telefono} onChange={(e) => setTelefono(e.target.value)} />
                         </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Categorías *</Label>
+                        {categories.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">No hay categorías disponibles. Solicita a un administrador que cree categorías.</p>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto border rounded p-2">
+                            {categories.map((c) => (
+                              <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                                <Checkbox checked={selectedCats.includes(c.id)} onCheckedChange={() => toggleCat(c.id)} />
+                                {c.nombre}
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                        <p className="text-xs text-muted-foreground">Como proveedor podrás participar en licitaciones de las categorías que elijas. Tu cuenta quedará como Licitante.</p>
                       </div>
                     </div>
                   )}

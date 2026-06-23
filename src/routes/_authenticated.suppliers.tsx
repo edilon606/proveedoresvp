@@ -27,10 +27,10 @@ interface Supplier {
   telefono: string | null;
   created_at: string;
 }
-interface Stats { total: number; activos: number; pendientes: number; rechazados: number; }
+interface Stats { total: number; activos: number; licitantes: number; pendientes: number; rechazados: number; }
 
 const STATUS_LABEL: Record<string, string> = {
-  aprobado: "Activo", pendiente: "Pendiente", rechazado: "Rechazado",
+  aprobado: "Proveedor Aprobado", licitante: "Licitante", pendiente: "Pendiente", rechazado: "Rechazado",
 };
 
 function SuppliersPage() {
@@ -74,15 +74,17 @@ function SuppliersPage() {
   const statusBadge = (s: string) => {
     const map: Record<string, string> = {
       pendiente: "bg-warning/15 text-warning-foreground border-warning/40",
+      licitante: "bg-chart-5/15 text-chart-5 border-chart-5/40",
       aprobado: "bg-success/15 text-success border-success/40",
       rechazado: "bg-destructive/15 text-destructive border-destructive/40",
     };
-    return <Badge variant="outline" className={`capitalize ${map[s]}`}>{STATUS_LABEL[s]}</Badge>;
+    return <Badge variant="outline" className={`capitalize ${map[s]}`}>{STATUS_LABEL[s] ?? s}</Badge>;
   };
 
   const cards = [
     { label: "Total", value: stats?.total ?? 0, icon: Users, color: "text-primary" },
-    { label: "Activos", value: stats?.activos ?? 0, icon: CheckCircle2, color: "text-success" },
+    { label: "Aprobados", value: stats?.activos ?? 0, icon: CheckCircle2, color: "text-success" },
+    { label: "Licitantes", value: stats?.licitantes ?? 0, icon: Clock, color: "text-chart-5" },
     { label: "Pendientes", value: stats?.pendientes ?? 0, icon: Clock, color: "text-warning" },
     { label: "Rechazados", value: stats?.rechazados ?? 0, icon: XCircle, color: "text-destructive" },
   ];
