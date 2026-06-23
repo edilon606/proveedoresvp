@@ -60,6 +60,11 @@ function AuthLayout() {
                     <Building2 className="h-4 w-4 mr-1.5" /> Proveedores
                   </Button>
                 </Link>
+                <Link to="/categories">
+                  <Button variant={location.pathname === "/categories" ? "secondary" : "ghost"} size="sm">
+                    <Tags className="h-4 w-4 mr-1.5" /> Categorías
+                  </Button>
+                </Link>
                 <Link to="/departments">
                   <Button variant={location.pathname === "/departments" ? "secondary" : "ghost"} size="sm">
                     <FolderTree className="h-4 w-4 mr-1.5" /> Departamentos
@@ -77,7 +82,12 @@ function AuthLayout() {
                 </Link>
               </>
             )}
-            {profile.rol === "proveedor" && (
+            <Link to="/tenders">
+              <Button variant={location.pathname.startsWith("/tenders") ? "secondary" : "ghost"} size="sm">
+                <Gavel className="h-4 w-4 mr-1.5" /> Licitaciones
+              </Button>
+            </Link>
+            {isProveedor && (
               <Link to="/my-profile">
                 <Button variant={location.pathname === "/my-profile" ? "secondary" : "ghost"} size="sm">
                   <Building2 className="h-4 w-4 mr-1.5" /> Mi perfil
