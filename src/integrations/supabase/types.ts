@@ -396,7 +396,7 @@ export type Database = {
           category_id: string
           comentarios: string | null
           created_at: string
-          created_by: string
+          created_by: string | null
           estado: string
           fecha_limite: string
           id: string
@@ -412,7 +412,7 @@ export type Database = {
           category_id: string
           comentarios?: string | null
           created_at?: string
-          created_by: string
+          created_by?: string | null
           estado?: string
           fecha_limite: string
           id?: string
@@ -428,7 +428,7 @@ export type Database = {
           category_id?: string
           comentarios?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           estado?: string
           fecha_limite?: string
           id?: string
@@ -512,6 +512,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_user: { Args: { _user_id: string }; Returns: undefined }
       admin_stats: {
         Args: never
         Returns: {
