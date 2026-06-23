@@ -27,10 +27,10 @@ interface Supplier {
   telefono: string | null;
   created_at: string;
 }
-interface Stats { total: number; activos: number; pendientes: number; rechazados: number; }
+interface Stats { total: number; activos: number; licitantes: number; pendientes: number; rechazados: number; }
 
 const STATUS_LABEL: Record<string, string> = {
-  aprobado: "Activo", pendiente: "Pendiente", rechazado: "Rechazado",
+  aprobado: "Proveedor Aprobado", licitante: "Licitante", pendiente: "Pendiente", rechazado: "Rechazado",
 };
 
 function SuppliersPage() {
