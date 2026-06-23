@@ -279,6 +279,22 @@ function AuthPage() {
                           <Input id="tel" required value={telefono} onChange={(e) => setTelefono(e.target.value)} />
                         </div>
                       </div>
+                      <div className="space-y-2">
+                        <Label>Categorías *</Label>
+                        {categories.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">No hay categorías disponibles. Solicita a un administrador que cree categorías.</p>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto border rounded p-2">
+                            {categories.map((c) => (
+                              <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                                <Checkbox checked={selectedCats.includes(c.id)} onCheckedChange={() => toggleCat(c.id)} />
+                                {c.nombre}
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                        <p className="text-xs text-muted-foreground">Como proveedor podrás participar en licitaciones de las categorías que elijas. Tu cuenta quedará como Licitante.</p>
+                      </div>
                     </div>
                   )}
 
