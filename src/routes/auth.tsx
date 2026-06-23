@@ -91,7 +91,8 @@ function AuthPage() {
         return;
       }
 
-      if (profile.estado !== "aprobado") {
+      const allowed = profile.estado === "aprobado" || profile.estado === "licitante";
+      if (!allowed) {
         await supabase.auth.signOut();
         toast.error(STATUS_MESSAGES[profile.estado] ?? "Acceso no permitido.");
         return;
