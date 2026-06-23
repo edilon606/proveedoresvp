@@ -41,6 +41,7 @@ export type Database = {
       materials: {
         Row: {
           activo: boolean
+          category_id: string | null
           created_at: string
           department_id: string
           descripcion: string | null
@@ -50,6 +51,7 @@ export type Database = {
         }
         Insert: {
           activo?: boolean
+          category_id?: string | null
           created_at?: string
           department_id: string
           descripcion?: string | null
@@ -59,6 +61,7 @@ export type Database = {
         }
         Update: {
           activo?: boolean
+          category_id?: string | null
           created_at?: string
           department_id?: string
           descripcion?: string | null
@@ -67,6 +70,13 @@ export type Database = {
           unidad_default?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "materials_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_categories"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "materials_department_id_fkey"
             columns: ["department_id"]
@@ -212,6 +222,258 @@ export type Database = {
           },
         ]
       }
+      supplier_categories: {
+        Row: {
+          activo: boolean
+          created_at: string
+          descripcion: string | null
+          id: string
+          nombre: string
+        }
+        Insert: {
+          activo?: boolean
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre: string
+        }
+        Update: {
+          activo?: boolean
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre?: string
+        }
+        Relationships: []
+      }
+      supplier_category_assignments: {
+        Row: {
+          category_id: string
+          created_at: string
+          id: string
+          supplier_id: string
+        }
+        Insert: {
+          category_id: string
+          created_at?: string
+          id?: string
+          supplier_id: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          id?: string
+          supplier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_category_assignments_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_category_assignments_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tender_history: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          evento: string
+          id: string
+          payload: Json | null
+          tender_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          evento: string
+          id?: string
+          payload?: Json | null
+          tender_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          evento?: string
+          id?: string
+          payload?: Json | null
+          tender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tender_history_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tender_quotes: {
+        Row: {
+          archivo_url: string | null
+          comentarios: string | null
+          created_at: string
+          id: string
+          precio_total: number
+          precio_unitario: number
+          recomendado: boolean
+          recomendado_at: string | null
+          recomendado_por: string | null
+          supplier_id: string
+          tender_id: string
+          tiempo_entrega_dias: number
+          updated_at: string
+        }
+        Insert: {
+          archivo_url?: string | null
+          comentarios?: string | null
+          created_at?: string
+          id?: string
+          precio_total: number
+          precio_unitario: number
+          recomendado?: boolean
+          recomendado_at?: string | null
+          recomendado_por?: string | null
+          supplier_id: string
+          tender_id: string
+          tiempo_entrega_dias: number
+          updated_at?: string
+        }
+        Update: {
+          archivo_url?: string | null
+          comentarios?: string | null
+          created_at?: string
+          id?: string
+          precio_total?: number
+          precio_unitario?: number
+          recomendado?: boolean
+          recomendado_at?: string | null
+          recomendado_por?: string | null
+          supplier_id?: string
+          tender_id?: string
+          tiempo_entrega_dias?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tender_quotes_recomendado_por_fkey"
+            columns: ["recomendado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tender_quotes_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tender_quotes_tender_id_fkey"
+            columns: ["tender_id"]
+            isOneToOne: false
+            referencedRelation: "tenders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenders: {
+        Row: {
+          awarded_at: string | null
+          awarded_by: string | null
+          awarded_quote_id: string | null
+          cantidad: number
+          category_id: string
+          comentarios: string | null
+          created_at: string
+          created_by: string
+          estado: string
+          fecha_limite: string
+          id: string
+          material_id: string
+          unidad: string
+          updated_at: string
+        }
+        Insert: {
+          awarded_at?: string | null
+          awarded_by?: string | null
+          awarded_quote_id?: string | null
+          cantidad: number
+          category_id: string
+          comentarios?: string | null
+          created_at?: string
+          created_by: string
+          estado?: string
+          fecha_limite: string
+          id?: string
+          material_id: string
+          unidad: string
+          updated_at?: string
+        }
+        Update: {
+          awarded_at?: string | null
+          awarded_by?: string | null
+          awarded_quote_id?: string | null
+          cantidad?: number
+          category_id?: string
+          comentarios?: string | null
+          created_at?: string
+          created_by?: string
+          estado?: string
+          fecha_limite?: string
+          id?: string
+          material_id?: string
+          unidad?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenders_awarded_by_fkey"
+            columns: ["awarded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenders_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenders_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenders_unidad_fkey"
+            columns: ["unidad"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       units: {
         Row: {
           code: string
@@ -259,6 +521,11 @@ export type Database = {
           total_usuarios: number
         }[]
       }
+      award_tender: {
+        Args: { _quote_id: string; _tender_id: string }
+        Returns: undefined
+      }
+      close_tender: { Args: { _tender_id: string }; Returns: undefined }
       get_my_profile: {
         Args: never
         Returns: {
@@ -295,6 +562,10 @@ export type Database = {
           telefono: string
         }[]
       }
+      mark_quote_recommended: {
+        Args: { _quote_id: string; _recomendado: boolean }
+        Returns: undefined
+      }
       material_price_analysis: {
         Args: { _material_id: string }
         Returns: {
@@ -328,6 +599,7 @@ export type Database = {
       register_profile: {
         Args: {
           p_apellido: string
+          p_categorias?: string[]
           p_email: string
           p_empresa?: string
           p_nombre: string
@@ -348,6 +620,7 @@ export type Database = {
         Args: never
         Returns: {
           activos: number
+          licitantes: number
           pendientes: number
           rechazados: number
           total: number
@@ -356,7 +629,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "compras" | "proveedor"
-      user_status: "pendiente" | "aprobado" | "rechazado"
+      user_status: "pendiente" | "aprobado" | "rechazado" | "licitante"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -485,7 +758,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "compras", "proveedor"],
-      user_status: ["pendiente", "aprobado", "rechazado"],
+      user_status: ["pendiente", "aprobado", "rechazado", "licitante"],
     },
   },
 } as const
