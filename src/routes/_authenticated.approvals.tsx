@@ -113,18 +113,41 @@ function ApprovalsPage() {
                     <TableCell>{statusBadge(u.estado)}</TableCell>
                     <TableCell className="hidden lg:table-cell text-muted-foreground">{fmtDate(u.created_at)}</TableCell>
                     <TableCell className="text-right">
-                      {u.estado === "pendiente" ? (
-                        <div className="flex justify-end gap-1">
-                          <Button size="sm" variant="outline" disabled={actingId === u.id} onClick={() => setStatus(u.id, "aprobado")}>
-                            <Check className="h-3.5 w-3.5 mr-1" /> Aprobar
-                          </Button>
-                          <Button size="sm" variant="outline" disabled={actingId === u.id} onClick={() => setStatus(u.id, "rechazado")}>
-                            <X className="h-3.5 w-3.5 mr-1" /> Rechazar
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
+                      <div className="flex justify-end gap-1">
+                        {u.estado === "pendiente" && (
+                          <>
+                            <Button size="sm" variant="outline" disabled={actingId === u.id} onClick={() => setStatus(u.id, "aprobado")}>
+                              <Check className="h-3.5 w-3.5 mr-1" /> Aprobar
+                            </Button>
+                            <Button size="sm" variant="outline" disabled={actingId === u.id} onClick={() => setStatus(u.id, "rechazado")}>
+                              <X className="h-3.5 w-3.5 mr-1" /> Rechazar
+                            </Button>
+                          </>
+                        )}
+                        {profile && u.id !== profile.id && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button size="sm" variant="ghost" disabled={actingId === u.id} className="text-destructive hover:text-destructive">
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>¿Deseas eliminar este usuario?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Se eliminará a {u.nombre} {u.apellido} ({u.email}) y sus registros asociados (categorías, cotizaciones). Esta acción no se puede deshacer.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => deleteUser(u.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                  Eliminar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
