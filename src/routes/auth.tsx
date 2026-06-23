@@ -52,6 +52,17 @@ function AuthPage() {
   const [rfc, setRfc] = useState("");
   const [telefono, setTelefono] = useState("");
   const [regLoading, setRegLoading] = useState(false);
+  const [categories, setCategories] = useState<{ id: string; nombre: string }[]>([]);
+  const [selectedCats, setSelectedCats] = useState<string[]>([]);
+
+  useEffect(() => {
+    supabase.from("supplier_categories").select("id,nombre").eq("activo", true).order("nombre")
+      .then(({ data }) => setCategories((data as { id: string; nombre: string }[]) ?? []));
+  }, []);
+
+  const toggleCat = (id: string) => {
+    setSelectedCats((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
