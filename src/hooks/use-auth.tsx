@@ -48,20 +48,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    let mounted = true;
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (!mounted) return;
       setSession(s);
-      // Defer DB call to avoid deadlock inside listener
+      // Only react to identity-changing events. Ignore TOKEN_REFRESHED / INITIAL_SESSION
+      // to avoid duplicate fetches and race conditions that leave the UI stuck loading.
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       setTimeout(async () => {
-        if (s?.user) await recoverFirstAdminIfNeeded();
+        if (event === "SIGNED_IN" && s?.user) {
+          await recoverFirstAdminIfNeeded();
+        }
         await loadProfile(s?.user?.id ?? null);
       }, 0);
     });
     supabase.auth.getSession().then(async ({ data }) => {
+      if (!mounted) return;
       setSession(data.session);
-      if (data.session?.user) await recoverFirstAdminIfNeeded();
-      loadProfile(data.session?.user?.id ?? null).finally(() => setLoading(false));
+      try {
+        if (data.session?.user) await recoverFirstAdminIfNeeded();
+        await loadProfile(data.session?.user?.id ?? null);
+      } finally {
+        if (mounted) setLoading(false);
+      }
     });
-    return () => sub.subscription.unsubscribe();
+    return () => { mounted = false; sub.subscription.unsubscribe(); };
   }, []);
 
   const refresh = async () => {
