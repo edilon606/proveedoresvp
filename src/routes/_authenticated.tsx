@@ -16,8 +16,9 @@ function AuthLayout() {
   useEffect(() => {
     if (loading) return;
     if (!session) navigate({ to: "/auth" });
-    else if (profile && profile.estado !== "aprobado") {
-      signOut().then(() => navigate({ to: "/auth" }));
+    else if (profile) {
+      const allowed = profile.estado === "aprobado" || (profile.rol === "proveedor" && profile.estado === "licitante");
+      if (!allowed) signOut().then(() => navigate({ to: "/auth" }));
     }
   }, [session, profile, loading, navigate, signOut]);
 
@@ -26,6 +27,7 @@ function AuthLayout() {
   }
 
   const isAdmin = profile.rol === "admin";
+  const isProveedor = profile.rol === "proveedor";
 
   return (
     <div className="min-h-screen bg-background">
