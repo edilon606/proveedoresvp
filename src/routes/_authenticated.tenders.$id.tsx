@@ -40,7 +40,7 @@ interface Quote {
   aprobacion_estado: "pendiente" | "aprobada" | "rechazada" | null;
   motivo_rechazo: string | null;
 }
-interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; }
+interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; email: string | null; telefono: string | null; estado: string | null; }
 interface HistoryRow { id: string; evento: string; created_at: string; payload: Record<string, unknown> | null; }
 interface Requirement {
   id: string; tender_id: string; orden: number;
