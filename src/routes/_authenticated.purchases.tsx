@@ -75,7 +75,7 @@ function PurchasesPage() {
   const [supplierId, setSupplierId] = useState("");
   const [cantidad, setCantidad] = useState("");
   const [unidad, setUnidad] = useState("");
-  const [precioTotal, setPrecioTotal] = useState("");
+  const [precioUnitario, setPrecioUnitario] = useState("");
   const [diasAbasto, setDiasAbasto] = useState("");
   const [observaciones, setObservaciones] = useState("");
   const [facturaFile, setFacturaFile] = useState<File | null>(null);
@@ -143,7 +143,7 @@ function PurchasesPage() {
     setEditing(null);
     setFecha(new Date().toISOString().slice(0, 10));
     setDepartmentId(""); setMaterialId(""); setSupplierId("");
-    setCantidad(""); setUnidad(""); setPrecioTotal(""); setDiasAbasto("");
+    setCantidad(""); setUnidad(""); setPrecioUnitario(""); setDiasAbasto("");
     setObservaciones(""); setFacturaFile(null); setFacturaUrl(null);
     setOpen(true);
   };
@@ -155,7 +155,7 @@ function PurchasesPage() {
     setSupplierId(p.supplier_id);
     setCantidad(String(p.cantidad));
     setUnidad(p.unidad);
-    setPrecioTotal(String(p.precio_total));
+    setPrecioUnitario(String(p.precio_unitario));
     setDiasAbasto(String(p.dias_abasto));
     setObservaciones(p.observaciones ?? "");
     setFacturaFile(null);
@@ -169,22 +169,23 @@ function PurchasesPage() {
     if (m && !unidad) setUnidad(m.unidad_default);
   };
 
-  const precioUnitarioPreview = useMemo(() => {
-    const c = Number(cantidad); const p = Number(precioTotal);
-    return c > 0 && p > 0 ? p / c : null;
-  }, [cantidad, precioTotal]);
+  const totalPreview = useMemo(() => {
+    const c = Number(cantidad); const p = Number(precioUnitario);
+    return c > 0 && p > 0 ? c * p : null;
+  }, [cantidad, precioUnitario]);
 
   const costoDiaPreview = useMemo(() => {
-    const d = Number(diasAbasto); const p = Number(precioTotal);
-    return d > 0 && p > 0 ? p / d : null;
-  }, [diasAbasto, precioTotal]);
+    const d = Number(diasAbasto);
+    return d > 0 && totalPreview ? totalPreview / d : null;
+  }, [diasAbasto, totalPreview]);
 
   const alertaPrecio = useMemo(() => {
-    if (!analysis?.promedio || !precioUnitarioPreview) return false;
+    const p = Number(precioUnitario);
+    if (!analysis?.promedio || !(p > 0)) return false;
     const avg = Number(analysis.promedio);
     if (avg <= 0) return false;
-    return ((precioUnitarioPreview - avg) / avg) * 100 > 15;
-  }, [analysis, precioUnitarioPreview]);
+    return ((p - avg) / avg) * 100 > 15;
+  }, [analysis, precioUnitario]);
 
   const save = async () => {
     if (!profile) return;
@@ -196,10 +197,10 @@ function PurchasesPage() {
         supplierId: z.string().uuid("Selecciona un proveedor"),
         cantidad: z.coerce.number().positive("Cantidad debe ser > 0"),
         unidad: z.string().min(1, "Selecciona una unidad"),
-        precioTotal: z.coerce.number().positive("Precio total debe ser > 0"),
+        precioUnitario: z.coerce.number().positive("Precio unitario debe ser > 0"),
         diasAbasto: z.coerce.number().int().positive("Días de abasto debe ser > 0"),
       });
-      const v = schema.parse({ fecha, departmentId, materialId, supplierId, cantidad, unidad, precioTotal, diasAbasto });
+      const v = schema.parse({ fecha, departmentId, materialId, supplierId, cantidad, unidad, precioUnitario, diasAbasto });
       setSaving(true);
 
       let url = facturaUrl;
@@ -212,8 +213,8 @@ function PurchasesPage() {
         url = path;
       }
 
-      const precio_unitario = v.precioTotal / v.cantidad;
-      const costo_por_dia = v.precioTotal / v.diasAbasto;
+      const precio_total = v.cantidad * v.precioUnitario;
+      const costo_por_dia = precio_total / v.diasAbasto;
 
       const payload = {
         department_id: v.departmentId,
@@ -221,8 +222,8 @@ function PurchasesPage() {
         supplier_id: v.supplierId,
         cantidad: v.cantidad,
         unidad: v.unidad,
-        precio_total: v.precioTotal,
-        precio_unitario,
+        precio_total,
+        precio_unitario: v.precioUnitario,
         dias_abasto: v.diasAbasto,
         costo_por_dia,
         factura_url: url,
@@ -310,7 +311,7 @@ function PurchasesPage() {
                   <SelectContent>{units.map((u) => <SelectItem key={u.code} value={u.code}>{u.label} ({u.code})</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5"><Label>Precio total</Label><Input type="number" step="0.01" min="0" value={precioTotal} onChange={(e) => setPrecioTotal(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label>Precio unitario</Label><Input type="number" step="0.01" min="0" value={precioUnitario} onChange={(e) => setPrecioUnitario(e.target.value)} /></div>
               <div className="space-y-1.5"><Label>Días de abasto</Label><Input type="number" min="1" value={diasAbasto} onChange={(e) => setDiasAbasto(e.target.value)} /></div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label>Factura (PDF, JPG o PNG)</Label>
@@ -324,9 +325,9 @@ function PurchasesPage() {
               </div>
               <div className="space-y-1.5 sm:col-span-2"><Label>Observaciones</Label><Textarea rows={2} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></div>
 
-              {(precioUnitarioPreview || costoDiaPreview) && (
+              {(totalPreview || costoDiaPreview) && (
                 <div className="sm:col-span-2 rounded-md border bg-muted/40 p-3 text-sm grid grid-cols-2 gap-2">
-                  <div><span className="text-muted-foreground">Precio unitario: </span><span className="font-medium">{money(precioUnitarioPreview)}</span></div>
+                  <div><span className="text-muted-foreground">Total: </span><span className="font-semibold">{money(totalPreview)} MXN</span></div>
                   <div><span className="text-muted-foreground">Costo por día: </span><span className="font-medium">{money(costoDiaPreview)}</span></div>
                 </div>
               )}
