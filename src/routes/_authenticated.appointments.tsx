@@ -1,0 +1,204 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { usePermissions } from "@/hooks/use-permissions";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CalendarDays, CheckCircle2, Clock, UserCheck } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/appointments")({
+  head: () => ({ meta: [{ title: "Citas" }] }),
+  component: AppointmentsPage,
+});
+
+type EstadoCita = "pendiente" | "confirmada" | "reagendada" | "realizada" | "cancelada";
+interface Appointment {
+  id: string; tender_id: string; quote_id: string; supplier_id: string;
+  fecha: string; hora: string; lugar: string | null; contacto: string | null;
+  observaciones: string | null; estado: EstadoCita;
+}
+interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; estado: string; }
+
+const badgeCls: Record<EstadoCita, string> = {
+  pendiente: "bg-muted text-muted-foreground",
+  confirmada: "bg-success/15 text-success border-success/40",
+  reagendada: "bg-warning/15 text-warning border-warning/40",
+  realizada: "bg-primary/15 text-primary border-primary/40",
+  cancelada: "bg-destructive/15 text-destructive border-destructive/40",
+};
+
+function AppointmentsPage() {
+  const { isAdmin, isCompras } = usePermissions();
+  const canManage = isAdmin || isCompras;
+  const [rows, setRows] = useState<Appointment[] | null>(null);
+  const [suppliers, setSuppliers] = useState<Record<string, SupplierLite>>({});
+  const [editing, setEditing] = useState<Appointment | null>(null);
+  const [f, setF] = useState({ fecha: "", hora: "", lugar: "", contacto: "", obs: "" });
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from("supplier_appointments").select("*").order("fecha").order("hora");
+    if (error) { toast.error(error.message); return; }
+    const list = (data as Appointment[]) ?? [];
+    setRows(list);
+    const ids = Array.from(new Set(list.map((a) => a.supplier_id)));
+    if (ids.length > 0) {
+      const { data: sup } = await supabase.from("profiles").select("id,nombre,apellido,empresa,estado").in("id", ids);
+      const map: Record<string, SupplierLite> = {};
+      ((sup as SupplierLite[]) ?? []).forEach((s) => { map[s.id] = s; });
+      setSuppliers(map);
+    }
+  }, []);
+
+  useEffect(() => { if (canManage) load(); }, [canManage, load]);
+
+  const label = (id: string) => {
+    const s = suppliers[id];
+    return s ? (s.empresa || `${s.nombre} ${s.apellido}`) : "—";
+  };
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, Appointment[]>();
+    (rows ?? []).forEach((a) => {
+      const list = map.get(a.fecha) ?? [];
+      list.push(a);
+      map.set(a.fecha, list);
+    });
+    return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
+  }, [rows]);
+
+  const openEdit = (a: Appointment) => {
+    setEditing(a);
+    setF({ fecha: a.fecha, hora: a.hora.slice(0, 5), lugar: a.lugar ?? "", contacto: a.contacto ?? "", obs: a.observaciones ?? "" });
+  };
+
+  const saveReschedule = async () => {
+    if (!editing) return;
+    setSaving(true);
+    const { error } = await supabase.rpc("reschedule_appointment", {
+      _id: editing.id, _fecha: f.fecha, _hora: f.hora,
+      _lugar: f.lugar, _contacto: f.contacto, _observaciones: f.obs,
+    });
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Cita reagendada. El proveedor será notificado.");
+    setEditing(null);
+    await load();
+  };
+
+  const complete = async (a: Appointment) => {
+    if (!confirm("¿Marcar la cita como REALIZADA?")) return;
+    const { error } = await supabase.rpc("complete_appointment", { _id: a.id, _comentarios: null });
+    if (error) { toast.error(error.message); return; }
+    toast.success("Cita marcada como realizada");
+    await load();
+  };
+
+  const cancel = async (a: Appointment) => {
+    if (!confirm("¿Cancelar esta cita?")) return;
+    const { error } = await supabase.rpc("cancel_appointment", { _id: a.id, _comentarios: null });
+    if (error) { toast.error(error.message); return; }
+    toast.success("Cita cancelada");
+    await load();
+  };
+
+  const convert = async (a: Appointment) => {
+    if (!confirm(`¿Convertir a ${label(a.supplier_id)} en Proveedor Aprobado?`)) return;
+    const { error } = await supabase.rpc("convert_supplier_after_visit", { _appointment_id: a.id });
+    if (error) { toast.error(error.message); return; }
+    toast.success("Proveedor Aprobado. Añadido al catálogo oficial.");
+    await load();
+  };
+
+  if (!canManage) return <div className="text-muted-foreground">Solo Administrador y Compras.</div>;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-2"><CalendarDays className="h-7 w-7" /> Calendario de citas</h1>
+        <p className="text-muted-foreground">Todas las citas de proveedores. Reagenda o marca como realizada.</p>
+      </div>
+
+      {rows === null && <p className="text-muted-foreground">Cargando…</p>}
+      {rows?.length === 0 && <Card><CardContent className="py-8 text-center text-muted-foreground">Sin citas registradas.</CardContent></Card>}
+
+      {grouped.map(([fecha, list]) => (
+        <Card key={fecha}>
+          <CardHeader><CardTitle className="text-lg">{new Date(fecha + "T00:00:00").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</CardTitle></CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Hora</TableHead>
+                    <TableHead>Proveedor</TableHead>
+                    <TableHead>Lugar</TableHead>
+                    <TableHead>Contacto</TableHead>
+                    <TableHead>Estado</TableHead>
+                    <TableHead className="text-right">Acciones</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {list.map((a) => {
+                    const sup = suppliers[a.supplier_id];
+                    const isLic = sup?.estado === "licitante";
+                    return (
+                      <TableRow key={a.id}>
+                        <TableCell className="font-medium"><Clock className="h-3.5 w-3.5 inline mr-1" />{a.hora.slice(0, 5)}</TableCell>
+                        <TableCell>{label(a.supplier_id)}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{a.lugar ?? "—"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{a.contacto ?? "—"}</TableCell>
+                        <TableCell><Badge variant="outline" className={badgeCls[a.estado]}>{a.estado}</Badge></TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-1 flex-wrap">
+                            <Button size="sm" variant="ghost" asChild><Link to="/tenders/$id" params={{ id: a.tender_id }}>Ver licitación</Link></Button>
+                            {a.estado !== "realizada" && a.estado !== "cancelada" && (
+                              <>
+                                <Button size="sm" variant="outline" onClick={() => openEdit(a)}>Reagendar</Button>
+                                <Button size="sm" onClick={() => complete(a)}><CheckCircle2 className="h-4 w-4 mr-1" /> Realizada</Button>
+                                <Button size="sm" variant="ghost" onClick={() => cancel(a)}>Cancelar</Button>
+                              </>
+                            )}
+                            {a.estado === "realizada" && isLic && (
+                              <Button size="sm" onClick={() => convert(a)}><UserCheck className="h-4 w-4 mr-1" /> Convertir a Proveedor Aprobado</Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+
+      <Dialog open={!!editing} onOpenChange={(o) => { if (!o) setEditing(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Reagendar cita</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5"><Label>Fecha</Label><Input type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></div>
+              <div className="space-y-1.5"><Label>Hora</Label><Input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} /></div>
+            </div>
+            <div className="space-y-1.5"><Label>Lugar</Label><Input value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label>Contacto</Label><Input value={f.contacto} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label>Observaciones</Label><Textarea rows={2} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)}>Cancelar</Button>
+            <Button onClick={saveReschedule} disabled={saving}>{saving ? "Guardando…" : "Guardar cambios"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

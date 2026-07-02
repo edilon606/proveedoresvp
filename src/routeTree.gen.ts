@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated.suppliers'
 import { Route as AuthenticatedPurchasesRouteImport } from './routes/_authenticated.purchases'
+import { Route as AuthenticatedPendingApprovalsRouteImport } from './routes/_authenticated.pending-approvals'
 import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated.my-profile'
 import { Route as AuthenticatedMaterialsRouteImport } from './routes/_authenticated.materials'
 import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenticated.departments'
@@ -48,6 +49,12 @@ const AuthenticatedPurchasesRoute = AuthenticatedPurchasesRouteImport.update({
   path: '/purchases',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedPendingApprovalsRoute =
+  AuthenticatedPendingApprovalsRouteImport.update({
+    id: '/pending-approvals',
+    path: '/pending-approvals',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedMyProfileRoute = AuthenticatedMyProfileRouteImport.update({
   id: '/my-profile',
   path: '/my-profile',
@@ -106,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/materials': typeof AuthenticatedMaterialsRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
+  '/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
   '/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
@@ -121,6 +129,7 @@ export interface FileRoutesByTo {
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/materials': typeof AuthenticatedMaterialsRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
+  '/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
   '/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
@@ -138,6 +147,7 @@ export interface FileRoutesById {
   '/_authenticated/departments': typeof AuthenticatedDepartmentsRoute
   '/_authenticated/materials': typeof AuthenticatedMaterialsRoute
   '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
+  '/_authenticated/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/_authenticated/purchases': typeof AuthenticatedPurchasesRoute
   '/_authenticated/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/_authenticated/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/departments'
     | '/materials'
     | '/my-profile'
+    | '/pending-approvals'
     | '/purchases'
     | '/suppliers'
     | '/suppliers/$id'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '/departments'
     | '/materials'
     | '/my-profile'
+    | '/pending-approvals'
     | '/purchases'
     | '/suppliers'
     | '/suppliers/$id'
@@ -186,6 +198,7 @@ export interface FileRouteTypes {
     | '/_authenticated/departments'
     | '/_authenticated/materials'
     | '/_authenticated/my-profile'
+    | '/_authenticated/pending-approvals'
     | '/_authenticated/purchases'
     | '/_authenticated/suppliers'
     | '/_authenticated/suppliers/$id'
@@ -234,6 +247,13 @@ declare module '@tanstack/react-router' {
       path: '/purchases'
       fullPath: '/purchases'
       preLoaderRoute: typeof AuthenticatedPurchasesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/pending-approvals': {
+      id: '/_authenticated/pending-approvals'
+      path: '/pending-approvals'
+      fullPath: '/pending-approvals'
+      preLoaderRoute: typeof AuthenticatedPendingApprovalsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/my-profile': {
@@ -323,6 +343,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDepartmentsRoute: typeof AuthenticatedDepartmentsRoute
   AuthenticatedMaterialsRoute: typeof AuthenticatedMaterialsRoute
   AuthenticatedMyProfileRoute: typeof AuthenticatedMyProfileRoute
+  AuthenticatedPendingApprovalsRoute: typeof AuthenticatedPendingApprovalsRoute
   AuthenticatedPurchasesRoute: typeof AuthenticatedPurchasesRoute
   AuthenticatedSuppliersRoute: typeof AuthenticatedSuppliersRouteWithChildren
   AuthenticatedTendersIdRoute: typeof AuthenticatedTendersIdRoute
@@ -336,6 +357,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDepartmentsRoute: AuthenticatedDepartmentsRoute,
   AuthenticatedMaterialsRoute: AuthenticatedMaterialsRoute,
   AuthenticatedMyProfileRoute: AuthenticatedMyProfileRoute,
+  AuthenticatedPendingApprovalsRoute: AuthenticatedPendingApprovalsRoute,
   AuthenticatedPurchasesRoute: AuthenticatedPurchasesRoute,
   AuthenticatedSuppliersRoute: AuthenticatedSuppliersRouteWithChildren,
   AuthenticatedTendersIdRoute: AuthenticatedTendersIdRoute,
