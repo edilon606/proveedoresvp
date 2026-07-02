@@ -79,6 +79,7 @@ function TenderDetailPage() {
   const [myQuote, setMyQuote] = useState<Quote | null>(null);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [responses, setResponses] = useState<Record<string, RespValue>>({}); // by requirement_id
+  const [apptByQuote, setApptByQuote] = useState<Record<string, string>>({}); // quote_id -> latest appointment estado
 
   // new-req form (admin)
   const [newReq, setNewReq] = useState<{ nombre: string; tipo: RequirementType; valor_esperado: string; obligatorio: boolean; opcionesText: string }>({ nombre: "", tipo: "texto", valor_esperado: "", obligatorio: true, opcionesText: "" });
