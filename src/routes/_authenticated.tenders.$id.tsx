@@ -13,7 +13,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Star, Award, X, FileText, Plus, Trash2, ListChecks } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, Star, Award, X, FileText, Plus, Trash2, ListChecks, Save } from "lucide-react";
+import { REQ_TYPE_LABEL, type RequirementType } from "@/lib/tender-requirements";
 
 export const Route = createFileRoute("/_authenticated/tenders/$id")({
   head: () => ({ meta: [{ title: "Detalle de licitación" }] }),
@@ -36,10 +38,27 @@ interface Quote {
 }
 interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; }
 interface HistoryRow { id: string; evento: string; created_at: string; payload: Record<string, unknown> | null; }
-interface Requirement { id: string; tender_id: string; requisito: string; orden: number; }
+interface Requirement {
+  id: string; tender_id: string; orden: number;
+  nombre: string | null; requisito: string | null;
+  tipo: RequirementType;
+  valor_esperado: string | null;
+  opciones: string[] | null;
+  obligatorio: boolean;
+}
+interface QuoteResponse {
+  id: string; quote_id: string; requirement_id: string;
+  valor_texto: string | null; valor_numero: number | null;
+  valor_bool: boolean | null; valor_fecha: string | null;
+  archivo_url: string | null;
+}
+
+type RespValue = { texto?: string; numero?: string; bool?: boolean; fecha?: string; archivo_url?: string | null; file?: File | null };
 
 const money = (n: number | null | undefined) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(n ?? 0));
+
+const reqLabel = (r: Requirement) => r.nombre || r.requisito || "Requisito";
 
 function TenderDetailPage() {
   const { id } = useParams({ from: "/_authenticated/tenders/$id" });
@@ -55,7 +74,10 @@ function TenderDetailPage() {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [myQuote, setMyQuote] = useState<Quote | null>(null);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
-  const [newReq, setNewReq] = useState("");
+  const [responses, setResponses] = useState<Record<string, RespValue>>({}); // by requirement_id
+
+  // new-req form (admin)
+  const [newReq, setNewReq] = useState<{ nombre: string; tipo: RequirementType; valor_esperado: string; obligatorio: boolean; opcionesText: string }>({ nombre: "", tipo: "texto", valor_esperado: "", obligatorio: true, opcionesText: "" });
   const [savingReq, setSavingReq] = useState(false);
 
   // supplier form
@@ -64,7 +86,6 @@ function TenderDetailPage() {
   const [tiempo, setTiempo] = useState("");
   const [vigencia, setVigencia] = useState("");
   const [coment, setComent] = useState("");
-  const [cumple, setCumple] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -83,7 +104,8 @@ function TenderDetailPage() {
     ]);
     setMaterialName(((mR.data as { nombre: string } | null)?.nombre) ?? "—");
     setCategoryName(((cR.data as { nombre: string } | null)?.nombre) ?? "—");
-    setRequirements((rR.data as Requirement[]) ?? []);
+    const reqs = (rR.data as Requirement[]) ?? [];
+    setRequirements(reqs);
     const qs = (qR.data as Quote[]) ?? [];
     setQuotes(qs);
 
@@ -95,9 +117,34 @@ function TenderDetailPage() {
       setSuppliers(map);
     } else { setSuppliers({}); }
 
+    let mine: Quote | null = null;
     if (profile && isProveedor) {
-      setMyQuote(qs.find((q) => q.supplier_id === profile.id) ?? null);
+      mine = qs.find((q) => q.supplier_id === profile.id) ?? null;
+      setMyQuote(mine);
     }
+
+    // Load responses for supplier's own quote
+    if (mine) {
+      const { data: resp } = await supabase.from("tender_quote_responses").select("*").eq("quote_id", mine.id);
+      const map: Record<string, RespValue> = {};
+      ((resp as QuoteResponse[]) ?? []).forEach((r) => {
+        map[r.requirement_id] = {
+          texto: r.valor_texto ?? undefined,
+          numero: r.valor_numero != null ? String(r.valor_numero) : undefined,
+          bool: r.valor_bool ?? undefined,
+          fecha: r.valor_fecha ?? undefined,
+          archivo_url: r.archivo_url ?? null,
+        };
+      });
+      // ensure every requirement has an entry
+      for (const req of reqs) if (!map[req.id]) map[req.id] = {};
+      setResponses(map);
+    } else {
+      const map: Record<string, RespValue> = {};
+      for (const req of reqs) map[req.id] = {};
+      setResponses(map);
+    }
+
     if (canManage) {
       const { data: hist } = await supabase.from("tender_history").select("id,evento,created_at,payload").eq("tender_id", id).order("created_at", { ascending: false });
       setHistory((hist as HistoryRow[]) ?? []);
@@ -113,25 +160,44 @@ function TenderDetailPage() {
       setTiempo(String(myQuote.tiempo_entrega_dias));
       setVigencia(myQuote.vigencia_dias != null ? String(myQuote.vigencia_dias) : "");
       setComent(myQuote.comentarios ?? "");
-      setCumple(!!myQuote.cumple_requisitos);
     }
   }, [myQuote]);
 
+  const setResp = (rid: string, patch: Partial<RespValue>) =>
+    setResponses((p) => ({ ...p, [rid]: { ...(p[rid] ?? {}), ...patch } }));
+
   const addRequirement = async () => {
     if (!tender) return;
-    const txt = newReq.trim();
-    if (!txt) { toast.error("Escribe el requisito"); return; }
+    const nombre = newReq.nombre.trim();
+    if (!nombre) { toast.error("Escribe el nombre del requisito"); return; }
+    let opciones: string[] | null = null;
+    if (newReq.tipo === "lista") {
+      opciones = newReq.opcionesText.split(/\r?\n|,/).map((x) => x.trim()).filter(Boolean);
+      if (opciones.length === 0) { toast.error("Agrega al menos una opción para la lista"); return; }
+    }
     setSavingReq(true);
     const orden = (requirements[requirements.length - 1]?.orden ?? 0) + 1;
-    const { error } = await supabase.from("tender_requirements").insert({ tender_id: tender.id, requisito: txt, orden });
+    const { error } = await supabase.from("tender_requirements").insert({
+      tender_id: tender.id, nombre, requisito: nombre,
+      tipo: newReq.tipo, valor_esperado: newReq.valor_esperado.trim() || null,
+      opciones, obligatorio: newReq.obligatorio, orden,
+    });
     setSavingReq(false);
     if (error) { toast.error(error.message); return; }
-    setNewReq("");
+    setNewReq({ nombre: "", tipo: "texto", valor_esperado: "", obligatorio: true, opcionesText: "" });
     await load();
   };
 
-  const updateRequirement = async (r: Requirement, value: string) => {
-    const { error } = await supabase.from("tender_requirements").update({ requisito: value }).eq("id", r.id);
+  const saveRequirement = async (r: Requirement, patch: Partial<Requirement> & { opcionesText?: string }) => {
+    const update: Record<string, unknown> = {};
+    if (patch.nombre !== undefined) { update.nombre = patch.nombre; update.requisito = patch.nombre; }
+    if (patch.tipo !== undefined) update.tipo = patch.tipo;
+    if (patch.valor_esperado !== undefined) update.valor_esperado = patch.valor_esperado || null;
+    if (patch.obligatorio !== undefined) update.obligatorio = patch.obligatorio;
+    if (patch.opcionesText !== undefined) {
+      update.opciones = patch.opcionesText.split(/\r?\n|,/).map((x) => x.trim()).filter(Boolean);
+    } else if (patch.opciones !== undefined) update.opciones = patch.opciones;
+    const { error } = await supabase.from("tender_requirements").update(update).eq("id", r.id);
     if (error) { toast.error(error.message); return; }
     await load();
   };
@@ -143,9 +209,27 @@ function TenderDetailPage() {
     await load();
   };
 
+  const validateResponses = (): string[] => {
+    const missing: string[] = [];
+    for (const req of requirements) {
+      if (!req.obligatorio) continue;
+      const v = responses[req.id] ?? {};
+      let ok = false;
+      switch (req.tipo) {
+        case "texto": ok = !!(v.texto && v.texto.trim()); break;
+        case "numero": ok = v.numero !== undefined && v.numero !== "" && !Number.isNaN(Number(v.numero)); break;
+        case "booleano": ok = v.bool !== undefined && v.bool !== null; break;
+        case "lista": ok = !!(v.texto && v.texto.trim()); break;
+        case "fecha": ok = !!(v.fecha && v.fecha.trim()); break;
+        case "archivo": ok = !!v.file || !!v.archivo_url; break;
+      }
+      if (!ok) missing.push(reqLabel(req));
+    }
+    return missing;
+  };
+
   const submitQuote = async () => {
     if (!profile || !tender) return;
-    if (!cumple) { toast.error("Debes confirmar que cumples todos los requisitos"); return; }
     try {
       const v = z.object({
         precioUnit: z.coerce.number().positive("Precio unitario debe ser > 0"),
@@ -153,6 +237,13 @@ function TenderDetailPage() {
         tiempo: z.coerce.number().int().nonnegative("Tiempo de entrega inválido"),
         vigencia: z.coerce.number().int().positive("Vigencia (días) debe ser > 0"),
       }).parse({ precioUnit, precioTotal, tiempo, vigencia });
+
+      const missing = validateResponses();
+      if (missing.length > 0) {
+        toast.error(`Faltan requisitos obligatorios: ${missing.join(", ")}`);
+        return;
+      }
+
       setSaving(true);
 
       let archivo_url: string | null = myQuote?.archivo_url ?? null;
@@ -174,10 +265,49 @@ function TenderDetailPage() {
         cumple_requisitos: true,
         archivo_url,
       };
-      const { error } = myQuote
-        ? await supabase.from("tender_quotes").update(payload).eq("id", myQuote.id)
-        : await supabase.from("tender_quotes").insert(payload);
-      if (error) throw error;
+      let quoteId = myQuote?.id ?? null;
+      if (myQuote) {
+        const { error } = await supabase.from("tender_quotes").update(payload).eq("id", myQuote.id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase.from("tender_quotes").insert(payload).select("id").single();
+        if (error) throw error;
+        quoteId = (data as { id: string }).id;
+      }
+
+      // Upload any requirement file responses and persist responses
+      if (quoteId) {
+        const rows: Array<{
+          quote_id: string; requirement_id: string;
+          valor_texto: string | null; valor_numero: number | null;
+          valor_bool: boolean | null; valor_fecha: string | null; archivo_url: string | null;
+        }> = [];
+        for (const req of requirements) {
+          const rv = responses[req.id] ?? {};
+          let ru = rv.archivo_url ?? null;
+          if (req.tipo === "archivo" && rv.file) {
+            const ext = rv.file.name.split(".").pop()?.toLowerCase() ?? "bin";
+            const path = `${profile.id}/req-${req.id}-${Date.now()}.${ext}`;
+            const up = await supabase.storage.from("cotizaciones").upload(path, rv.file, { contentType: rv.file.type, upsert: false });
+            if (up.error) throw up.error;
+            ru = path;
+          }
+          rows.push({
+            quote_id: quoteId,
+            requirement_id: req.id,
+            valor_texto: req.tipo === "texto" || req.tipo === "lista" ? (rv.texto ?? null) : null,
+            valor_numero: req.tipo === "numero" && rv.numero !== undefined && rv.numero !== "" ? Number(rv.numero) : null,
+            valor_bool: req.tipo === "booleano" ? (rv.bool ?? null) : null,
+            valor_fecha: req.tipo === "fecha" ? (rv.fecha ?? null) : null,
+            archivo_url: req.tipo === "archivo" ? ru : null,
+          });
+        }
+        if (rows.length > 0) {
+          const { error: upErr } = await supabase.from("tender_quote_responses").upsert(rows, { onConflict: "quote_id,requirement_id" });
+          if (upErr) throw upErr;
+        }
+      }
+
       await supabase.from("tender_history").insert({
         tender_id: tender.id, evento: myQuote ? "cotizacion_actualizada" : "cotizacion_enviada", actor_id: profile.id,
         payload: { precio_total: v.precioTotal },
@@ -226,9 +356,7 @@ function TenderDetailPage() {
     return s ? (s.empresa || `${s.nombre} ${s.apellido}`) : "—";
   };
 
-  if (!tender) {
-    return <div className="text-muted-foreground">Cargando…</div>;
-  }
+  if (!tender) return <div className="text-muted-foreground">Cargando…</div>;
 
   const badgeFor = (e: Tender["estado"]) => {
     const cls = e === "abierta" ? "bg-success/15 text-success border-success/40"
@@ -238,6 +366,48 @@ function TenderDetailPage() {
   };
 
   const isOpen = tender.estado === "abierta";
+
+  const renderReqInput = (req: Requirement) => {
+    const v = responses[req.id] ?? {};
+    const disabled = !isOpen || !canSubmitQuotes;
+    switch (req.tipo) {
+      case "texto":
+        return <Input value={v.texto ?? ""} onChange={(e) => setResp(req.id, { texto: e.target.value })} disabled={disabled} />;
+      case "numero":
+        return <Input type="number" step="any" value={v.numero ?? ""} onChange={(e) => setResp(req.id, { numero: e.target.value })} disabled={disabled} placeholder={req.valor_esperado ?? ""} />;
+      case "booleano":
+        return (
+          <div className="flex gap-4 items-center">
+            <label className="flex items-center gap-2 cursor-pointer text-sm">
+              <input type="radio" name={`b-${req.id}`} checked={v.bool === true} onChange={() => setResp(req.id, { bool: true })} disabled={disabled} /> Sí
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer text-sm">
+              <input type="radio" name={`b-${req.id}`} checked={v.bool === false} onChange={() => setResp(req.id, { bool: false })} disabled={disabled} /> No
+            </label>
+          </div>
+        );
+      case "lista": {
+        const opts = req.opciones ?? [];
+        return (
+          <Select value={v.texto ?? ""} onValueChange={(val) => setResp(req.id, { texto: val })} disabled={disabled}>
+            <SelectTrigger><SelectValue placeholder="Selecciona…" /></SelectTrigger>
+            <SelectContent>{opts.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+          </Select>
+        );
+      }
+      case "fecha":
+        return <Input type="date" value={v.fecha ?? ""} onChange={(e) => setResp(req.id, { fecha: e.target.value })} disabled={disabled} />;
+      case "archivo":
+        return (
+          <div className="space-y-1">
+            <Input type="file" onChange={(e) => setResp(req.id, { file: e.target.files?.[0] ?? null })} disabled={disabled} />
+            {v.archivo_url && !v.file && (
+              <button type="button" onClick={() => openArchivo(v.archivo_url!)} className="text-xs text-primary underline">Ver archivo actual</button>
+            )}
+          </div>
+        );
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -264,32 +434,61 @@ function TenderDetailPage() {
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader>
           <CardTitle className="flex items-center gap-2"><ListChecks className="h-5 w-5" /> Requisitos ({requirements.length})</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
+        <CardContent className="space-y-3">
           {requirements.length === 0 && (
             <p className="text-sm text-muted-foreground">{canManage ? "Aún no hay requisitos. Agrega los que necesites." : "Sin requisitos específicos."}</p>
           )}
-          <ul className="space-y-2">
-            {requirements.map((r) => (
-              <li key={r.id} className="flex items-start gap-2">
-                {canManage ? (
-                  <>
-                    <Input defaultValue={r.requisito} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== r.requisito) updateRequirement(r, v); }} />
-                    <Button variant="ghost" size="icon" onClick={() => deleteRequirement(r)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                  </>
-                ) : (
-                  <div className="flex items-start gap-2 text-sm"><span className="text-muted-foreground mt-0.5">•</span><span>{r.requisito}</span></div>
-                )}
-              </li>
-            ))}
-          </ul>
-          {canManage && (
-            <div className="flex gap-2 pt-2">
-              <Input placeholder="Ej. Espesor 23 micras" value={newReq} onChange={(e) => setNewReq(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addRequirement(); } }} />
-              <Button onClick={addRequirement} disabled={savingReq}><Plus className="h-4 w-4 mr-1.5" /> Agregar</Button>
+
+          {canManage ? (
+            <div className="space-y-3">
+              {requirements.map((r) => (
+                <AdminReqRow key={r.id} req={r} onSave={saveRequirement} onDelete={deleteRequirement} />
+              ))}
+
+              <div className="border border-dashed rounded-md p-3 space-y-2 bg-muted/20">
+                <div className="text-sm font-medium">Nuevo requisito</div>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  <div className="space-y-1"><Label className="text-xs">Nombre</Label><Input value={newReq.nombre} onChange={(e) => setNewReq({ ...newReq, nombre: e.target.value })} placeholder="Ej. Espesor" /></div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Tipo</Label>
+                    <Select value={newReq.tipo} onValueChange={(v) => setNewReq({ ...newReq, tipo: v as RequirementType })}>
+                      <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>{(Object.keys(REQ_TYPE_LABEL) as RequirementType[]).map((t) => <SelectItem key={t} value={t}>{REQ_TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1"><Label className="text-xs">Valor esperado</Label><Input value={newReq.valor_esperado} onChange={(e) => setNewReq({ ...newReq, valor_esperado: e.target.value })} placeholder="ej. 23 micras" disabled={newReq.tipo === "archivo" || newReq.tipo === "booleano"} /></div>
+                  <div className="flex items-end gap-2">
+                    <Checkbox id="obl-new" checked={newReq.obligatorio} onCheckedChange={(v) => setNewReq({ ...newReq, obligatorio: !!v })} />
+                    <Label htmlFor="obl-new" className="text-sm cursor-pointer">Obligatorio</Label>
+                  </div>
+                  {newReq.tipo === "lista" && (
+                    <div className="sm:col-span-2 space-y-1">
+                      <Label className="text-xs">Opciones (una por línea o separadas por coma)</Label>
+                      <Textarea rows={2} value={newReq.opcionesText} onChange={(e) => setNewReq({ ...newReq, opcionesText: e.target.value })} placeholder={"Transparente\nNegro"} />
+                    </div>
+                  )}
+                </div>
+                <Button onClick={addRequirement} disabled={savingReq} size="sm"><Plus className="h-4 w-4 mr-1.5" /> Agregar</Button>
+              </div>
             </div>
+          ) : (
+            <ul className="space-y-1.5">
+              {requirements.map((r) => (
+                <li key={r.id} className="flex items-start gap-2 text-sm">
+                  <span className="text-muted-foreground mt-0.5">•</span>
+                  <span>
+                    <span className="font-medium">{reqLabel(r)}</span>
+                    <span className="text-muted-foreground"> — {REQ_TYPE_LABEL[r.tipo]}</span>
+                    {r.valor_esperado && <span className="text-muted-foreground"> · Esperado: {r.valor_esperado}</span>}
+                    {r.tipo === "lista" && r.opciones && r.opciones.length > 0 && <span className="text-muted-foreground"> · Opciones: {r.opciones.join(", ")}</span>}
+                    {r.obligatorio && <Badge variant="outline" className="ml-2 text-[10px]">Obligatorio</Badge>}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </CardContent>
       </Card>
@@ -298,17 +497,11 @@ function TenderDetailPage() {
         <Card>
           <CardHeader>
             <CardTitle>{myQuote ? "Tu cotización" : "Enviar cotización"}</CardTitle>
-            {estado === "licitante" && (
-              <p className="text-xs text-muted-foreground">Cuenta: Licitante. Puedes enviar y editar tu cotización mientras la licitación siga abierta.</p>
-            )}
-            {estado === "aprobado" && (
-              <p className="text-xs text-muted-foreground">Cuenta: Proveedor Aprobado.</p>
-            )}
+            {estado === "licitante" && <p className="text-xs text-muted-foreground">Cuenta: Licitante. Puedes enviar y editar tu cotización mientras la licitación siga abierta.</p>}
+            {estado === "aprobado" && <p className="text-xs text-muted-foreground">Cuenta: Proveedor Aprobado.</p>}
           </CardHeader>
           <CardContent className="space-y-3">
-            {!canSubmitQuotes && (
-              <p className="text-sm text-destructive">Tu cuenta está inactiva y no puede enviar cotizaciones.</p>
-            )}
+            {!canSubmitQuotes && <p className="text-sm text-destructive">Tu cuenta está inactiva y no puede enviar cotizaciones.</p>}
             {canSubmitQuotes && !isOpen && <p className="text-sm text-muted-foreground">La licitación ya no está abierta.</p>}
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1.5"><Label>Precio unitario</Label><Input type="number" step="0.0001" min="0" value={precioUnit} onChange={(e) => setPrecioUnit(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
@@ -318,22 +511,30 @@ function TenderDetailPage() {
             </div>
             <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={2} value={coment} onChange={(e) => setComent(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
             <div className="space-y-1.5">
-              <Label>Archivo PDF (opcional)</Label>
+              <Label>Archivo PDF general (opcional)</Label>
               <Input type="file" accept=".pdf,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={!isOpen || !canSubmitQuotes} />
               {myQuote?.archivo_url && !file && (
                 <button type="button" onClick={() => openArchivo(myQuote.archivo_url!)} className="text-xs text-primary underline">Ver archivo actual</button>
               )}
             </div>
-            {isOpen && canSubmitQuotes && (
-              <div className="flex items-start gap-2 pt-2 border-t">
-                <Checkbox id="cumple" checked={cumple} onCheckedChange={(v) => setCumple(!!v)} />
-                <Label htmlFor="cumple" className="text-sm leading-snug cursor-pointer">
-                  Confirmo que mi producto cumple con todos los requisitos solicitados.
-                </Label>
+
+            {requirements.length > 0 && (
+              <div className="border-t pt-3 space-y-3">
+                <div className="text-sm font-medium">Requisitos de la licitación</div>
+                {requirements.map((req) => (
+                  <div key={req.id} className="space-y-1.5">
+                    <Label className="flex items-center gap-2">
+                      <span>{reqLabel(req)}{req.obligatorio && <span className="text-destructive"> *</span>}</span>
+                      <span className="text-xs text-muted-foreground">({REQ_TYPE_LABEL[req.tipo]}{req.valor_esperado ? ` · esperado: ${req.valor_esperado}` : ""})</span>
+                    </Label>
+                    {renderReqInput(req)}
+                  </div>
+                ))}
               </div>
             )}
+
             {isOpen && canSubmitQuotes && (
-              <Button onClick={submitQuote} disabled={saving || !cumple}>{saving ? "Enviando…" : myQuote ? "Actualizar cotización" : "Enviar Cotización"}</Button>
+              <Button onClick={submitQuote} disabled={saving}>{saving ? "Enviando…" : myQuote ? "Actualizar cotización" : "Enviar Cotización"}</Button>
             )}
           </CardContent>
         </Card>
@@ -415,6 +616,62 @@ function TenderDetailPage() {
           </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+function AdminReqRow({ req, onSave, onDelete }: {
+  req: Requirement;
+  onSave: (r: Requirement, patch: Partial<Requirement> & { opcionesText?: string }) => Promise<void>;
+  onDelete: (r: Requirement) => Promise<void>;
+}) {
+  const [nombre, setNombre] = useState(req.nombre ?? req.requisito ?? "");
+  const [tipo, setTipo] = useState<RequirementType>(req.tipo);
+  const [valorEsp, setValorEsp] = useState(req.valor_esperado ?? "");
+  const [obligatorio, setObligatorio] = useState(req.obligatorio);
+  const [opcionesText, setOpcionesText] = useState((req.opciones ?? []).join("\n"));
+  const [saving, setSaving] = useState(false);
+
+  const dirty =
+    nombre !== (req.nombre ?? req.requisito ?? "") ||
+    tipo !== req.tipo ||
+    valorEsp !== (req.valor_esperado ?? "") ||
+    obligatorio !== req.obligatorio ||
+    opcionesText !== (req.opciones ?? []).join("\n");
+
+  const save = async () => {
+    setSaving(true);
+    await onSave(req, { nombre: nombre.trim(), tipo, valor_esperado: valorEsp.trim(), obligatorio, opcionesText });
+    setSaving(false);
+  };
+
+  return (
+    <div className="border rounded-md p-3 space-y-2 bg-muted/20">
+      <div className="grid sm:grid-cols-2 gap-2">
+        <div className="space-y-1"><Label className="text-xs">Nombre</Label><Input value={nombre} onChange={(e) => setNombre(e.target.value)} /></div>
+        <div className="space-y-1">
+          <Label className="text-xs">Tipo</Label>
+          <Select value={tipo} onValueChange={(v) => setTipo(v as RequirementType)}>
+            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+            <SelectContent>{(Object.keys(REQ_TYPE_LABEL) as RequirementType[]).map((t) => <SelectItem key={t} value={t}>{REQ_TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1"><Label className="text-xs">Valor esperado</Label><Input value={valorEsp} onChange={(e) => setValorEsp(e.target.value)} disabled={tipo === "archivo" || tipo === "booleano"} /></div>
+        <div className="flex items-end gap-2">
+          <Checkbox id={`obl-${req.id}`} checked={obligatorio} onCheckedChange={(v) => setObligatorio(!!v)} />
+          <Label htmlFor={`obl-${req.id}`} className="text-sm cursor-pointer">Obligatorio</Label>
+        </div>
+        {tipo === "lista" && (
+          <div className="sm:col-span-2 space-y-1">
+            <Label className="text-xs">Opciones (una por línea)</Label>
+            <Textarea rows={2} value={opcionesText} onChange={(e) => setOpcionesText(e.target.value)} />
+          </div>
+        )}
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button size="sm" variant="ghost" onClick={() => onDelete(req)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+        <Button size="sm" onClick={save} disabled={!dirty || saving}><Save className="h-4 w-4 mr-1.5" /> {saving ? "Guardando…" : "Guardar"}</Button>
+      </div>
     </div>
   );
 }
