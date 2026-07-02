@@ -303,8 +303,16 @@ function TendersPage() {
                 {filtered?.map((t) => (
                   <TableRow
                     key={t.id}
-                    className="cursor-pointer hover:bg-muted/40"
+                    role="button"
+                    tabIndex={0}
+                    className="cursor-pointer hover:bg-muted/40 focus-visible:bg-muted/40 outline-none"
                     onClick={() => navigate({ to: "/tenders/$id", params: { id: t.id } })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        navigate({ to: "/tenders/$id", params: { id: t.id } });
+                      }
+                    }}
                   >
                     <TableCell className="font-medium">{matName(t.material_id)}</TableCell>
                     <TableCell className="hidden sm:table-cell text-muted-foreground">{catName(t.category_id)}</TableCell>
@@ -313,9 +321,12 @@ function TendersPage() {
                     <TableCell>{badgeFor(t.estado)}</TableCell>
                     <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1">
-                        <Link to="/tenders/$id" params={{ id: t.id }}>
-                          <Button size="sm" variant="ghost"><Eye className="h-4 w-4 mr-1.5" /> Ver</Button>
-                        </Link>
+                        <Button size="sm" variant="ghost" asChild>
+                          <Link to="/tenders/$id" params={{ id: t.id }}>
+                            <Eye className="h-4 w-4 mr-1.5" /> Ver
+                          </Link>
+                        </Button>
+
                         {isAdmin && (
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
