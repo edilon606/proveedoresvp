@@ -131,13 +131,16 @@ function TenderDetailPage() {
       const payload = {
         tender_id: tender.id, supplier_id: profile.id,
         precio_unitario: v.precioUnit, precio_total: v.precioTotal,
-        tiempo_entrega_dias: v.tiempo, comentarios: coment.trim() || null,
+        tiempo_entrega_dias: v.tiempo,
+        vigencia_dias: v.vigencia,
+        comentarios: coment.trim() || null,
         archivo_url,
       };
       const { error } = myQuote
         ? await supabase.from("tender_quotes").update(payload).eq("id", myQuote.id)
         : await supabase.from("tender_quotes").insert(payload);
       if (error) throw error;
+      // Historial (opcional; si RLS lo bloquea no interrumpe el envío)
       await supabase.from("tender_history").insert({
         tender_id: tender.id, evento: myQuote ? "cotizacion_actualizada" : "cotizacion_enviada", actor_id: profile.id,
         payload: { precio_total: v.precioTotal },
