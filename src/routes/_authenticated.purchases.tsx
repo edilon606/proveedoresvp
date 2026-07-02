@@ -311,7 +311,7 @@ function PurchasesPage() {
                   <SelectContent>{units.map((u) => <SelectItem key={u.code} value={u.code}>{u.label} ({u.code})</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5"><Label>Precio total</Label><Input type="number" step="0.01" min="0" value={precioTotal} onChange={(e) => setPrecioTotal(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label>Precio unitario</Label><Input type="number" step="0.01" min="0" value={precioUnitario} onChange={(e) => setPrecioUnitario(e.target.value)} /></div>
               <div className="space-y-1.5"><Label>Días de abasto</Label><Input type="number" min="1" value={diasAbasto} onChange={(e) => setDiasAbasto(e.target.value)} /></div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label>Factura (PDF, JPG o PNG)</Label>
