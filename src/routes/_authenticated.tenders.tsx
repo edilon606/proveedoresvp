@@ -311,7 +311,7 @@ function TendersPage() {
                     <TableCell>{Number(t.cantidad)} {t.unidad}</TableCell>
                     <TableCell className="hidden sm:table-cell">{t.fecha_limite}</TableCell>
                     <TableCell>{badgeFor(t.estado)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1">
                         <Link to="/tenders/$id" params={{ id: t.id }}>
                           <Button size="sm" variant="ghost"><Eye className="h-4 w-4 mr-1.5" /> Ver</Button>
