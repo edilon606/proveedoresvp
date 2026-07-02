@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -16,6 +17,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Plus, Eye, Gavel, Trash2, X, ArrowUp, ArrowDown } from "lucide-react";
+import { REQ_TYPE_LABEL, type RequirementType } from "@/lib/tender-requirements";
 
 export const Route = createFileRoute("/_authenticated/tenders")({
   head: () => ({ meta: [{ title: "Licitaciones" }] }),
@@ -31,6 +33,16 @@ interface Tender {
 interface Material { id: string; nombre: string; category_id: string | null; unidad_default: string; }
 interface Category { id: string; nombre: string; }
 interface Unit { code: string; label: string; }
+
+interface ReqDraft {
+  nombre: string;
+  tipo: RequirementType;
+  valor_esperado: string;
+  obligatorio: boolean;
+  opcionesText: string;
+}
+
+const emptyReq = (): ReqDraft => ({ nombre: "", tipo: "texto", valor_esperado: "", obligatorio: true, opcionesText: "" });
 
 function TendersPage() {
   const { profile } = useAuth();
@@ -50,7 +62,7 @@ function TendersPage() {
   const [unidad, setUnidad] = useState("");
   const [fechaLimite, setFechaLimite] = useState("");
   const [comentarios, setComentarios] = useState("");
-  const [reqs, setReqs] = useState<string[]>([]);
+  const [reqs, setReqs] = useState<ReqDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -82,6 +94,9 @@ function TendersPage() {
     }
   };
 
+  const updateReq = (i: number, patch: Partial<ReqDraft>) =>
+    setReqs((p) => p.map((r, j) => j === i ? { ...r, ...patch } : r));
+
   const create = async () => {
     if (!profile) return;
     try {
@@ -92,6 +107,17 @@ function TendersPage() {
         unidad: z.string().min(1, "Selecciona una unidad"),
         fechaLimite: z.string().min(1, "Fecha límite requerida"),
       }).parse({ materialId, categoryId, cantidad, unidad, fechaLimite });
+
+      const cleanReqs = reqs
+        .map((r) => ({ ...r, nombre: r.nombre.trim(), valor_esperado: r.valor_esperado.trim(), opcionesText: r.opcionesText.trim() }))
+        .filter((r) => r.nombre.length > 0);
+      for (const r of cleanReqs) {
+        if (r.tipo === "lista") {
+          const opts = r.opcionesText.split(/\r?\n|,/).map((x) => x.trim()).filter(Boolean);
+          if (opts.length === 0) throw new Error(`Requisito "${r.nombre}": agrega al menos una opción de lista`);
+        }
+      }
+
       setSaving(true);
       const { data, error } = await supabase.from("tenders").insert({
         material_id: v.materialId, category_id: v.categoryId,
@@ -100,10 +126,21 @@ function TendersPage() {
         created_by: profile.id,
       }).select("id").single();
       if (error) throw error;
-      const cleanReqs = reqs.map((r) => r.trim()).filter(Boolean);
+
       if (cleanReqs.length > 0) {
-        const rows = cleanReqs.map((requisito, i) => ({ tender_id: data!.id, requisito, orden: i + 1 }));
-        const { error: rErr } = await supabase.from("tender_requirements").insert(rows);
+        const rowsIns = cleanReqs.map((r, i) => ({
+          tender_id: data!.id,
+          nombre: r.nombre,
+          requisito: r.nombre,
+          tipo: r.tipo,
+          valor_esperado: r.valor_esperado || null,
+          opciones: r.tipo === "lista"
+            ? r.opcionesText.split(/\r?\n|,/).map((x) => x.trim()).filter(Boolean)
+            : null,
+          obligatorio: r.obligatorio,
+          orden: i + 1,
+        }));
+        const { error: rErr } = await supabase.from("tender_requirements").insert(rowsIns);
         if (rErr) throw rErr;
       }
       await supabase.from("tender_history").insert({ tender_id: data!.id, evento: "creada", actor_id: profile.id });
@@ -156,7 +193,7 @@ function TendersPage() {
           {canManage && (
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1.5" /> Nueva</Button></DialogTrigger>
-              <DialogContent className="max-w-lg">
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>Nueva licitación</DialogTitle></DialogHeader>
                 <div className="space-y-3">
                   <div className="space-y-1.5">
@@ -184,22 +221,52 @@ function TendersPage() {
                     </div>
                   </div>
                   <div className="space-y-1.5"><Label>Fecha límite</Label><Input type="date" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} /></div>
-                  <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={3} value={comentarios} onChange={(e) => setComentarios(e.target.value)} /></div>
-                  <div className="space-y-1.5 border-t pt-3">
+                  <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={2} value={comentarios} onChange={(e) => setComentarios(e.target.value)} /></div>
+
+                  <div className="space-y-2 border-t pt-3">
                     <div className="flex items-center justify-between">
                       <Label>Requisitos ({reqs.length})</Label>
-                      <Button type="button" size="sm" variant="outline" onClick={() => setReqs((p) => [...p, ""])}>
+                      <Button type="button" size="sm" variant="outline" onClick={() => setReqs((p) => [...p, emptyReq()])}>
                         <Plus className="h-4 w-4 mr-1.5" /> Agregar requisito
                       </Button>
                     </div>
-                    {reqs.length === 0 && <p className="text-xs text-muted-foreground">Opcional. Añade tantos como necesites (espesor, largo, certificados, etc.).</p>}
+                    {reqs.length === 0 && <p className="text-xs text-muted-foreground">Opcional. Define nombre, tipo y valor esperado. Cada requisito se mostrará al proveedor con el campo apropiado.</p>}
                     {reqs.map((r, i) => (
-                      <div key={i} className="flex gap-1.5 items-center">
-                        <span className="text-xs text-muted-foreground w-5 text-right">{i + 1}.</span>
-                        <Input placeholder="Ej. Espesor 23 micras" value={r} onChange={(e) => setReqs((p) => p.map((x, j) => j === i ? e.target.value : x))} />
-                        <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => setReqs((p) => { const n = [...p]; [n[i-1], n[i]] = [n[i], n[i-1]]; return n; })}><ArrowUp className="h-4 w-4" /></Button>
-                        <Button type="button" variant="ghost" size="icon" disabled={i === reqs.length - 1} onClick={() => setReqs((p) => { const n = [...p]; [n[i+1], n[i]] = [n[i], n[i+1]]; return n; })}><ArrowDown className="h-4 w-4" /></Button>
-                        <Button type="button" variant="ghost" size="icon" onClick={() => setReqs((p) => p.filter((_, j) => j !== i))}><X className="h-4 w-4 text-destructive" /></Button>
+                      <div key={i} className="border rounded-md p-3 space-y-2 bg-muted/30">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground w-6">{i + 1}.</span>
+                          <Input placeholder="Nombre (ej. Espesor)" value={r.nombre} onChange={(e) => updateReq(i, { nombre: e.target.value })} />
+                          <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => setReqs((p) => { const n=[...p]; [n[i-1],n[i]]=[n[i],n[i-1]]; return n; })}><ArrowUp className="h-4 w-4" /></Button>
+                          <Button type="button" variant="ghost" size="icon" disabled={i === reqs.length - 1} onClick={() => setReqs((p) => { const n=[...p]; [n[i+1],n[i]]=[n[i],n[i+1]]; return n; })}><ArrowDown className="h-4 w-4" /></Button>
+                          <Button type="button" variant="ghost" size="icon" onClick={() => setReqs((p) => p.filter((_, j) => j !== i))}><X className="h-4 w-4 text-destructive" /></Button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 pl-8">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Tipo</Label>
+                            <Select value={r.tipo} onValueChange={(v) => updateReq(i, { tipo: v as RequirementType })}>
+                              <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                {(Object.keys(REQ_TYPE_LABEL) as RequirementType[]).map((t) => (
+                                  <SelectItem key={t} value={t}>{REQ_TYPE_LABEL[t]}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Valor esperado (opcional)</Label>
+                            <Input className="h-8" placeholder="ej. 23 micras" value={r.valor_esperado} onChange={(e) => updateReq(i, { valor_esperado: e.target.value })} disabled={r.tipo === "archivo" || r.tipo === "booleano"} />
+                          </div>
+                          {r.tipo === "lista" && (
+                            <div className="col-span-2 space-y-1">
+                              <Label className="text-xs">Opciones (una por línea o separadas por coma)</Label>
+                              <Textarea rows={2} placeholder={"Transparente\nNegro"} value={r.opcionesText} onChange={(e) => updateReq(i, { opcionesText: e.target.value })} />
+                            </div>
+                          )}
+                          <div className="col-span-2 flex items-center gap-2">
+                            <Checkbox id={`obl-${i}`} checked={r.obligatorio} onCheckedChange={(v) => updateReq(i, { obligatorio: !!v })} />
+                            <Label htmlFor={`obl-${i}`} className="text-xs cursor-pointer">Obligatorio</Label>
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>

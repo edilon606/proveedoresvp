@@ -317,6 +317,60 @@ export type Database = {
           },
         ]
       }
+      tender_quote_responses: {
+        Row: {
+          archivo_url: string | null
+          created_at: string
+          id: string
+          quote_id: string
+          requirement_id: string
+          updated_at: string
+          valor_bool: boolean | null
+          valor_fecha: string | null
+          valor_numero: number | null
+          valor_texto: string | null
+        }
+        Insert: {
+          archivo_url?: string | null
+          created_at?: string
+          id?: string
+          quote_id: string
+          requirement_id: string
+          updated_at?: string
+          valor_bool?: boolean | null
+          valor_fecha?: string | null
+          valor_numero?: number | null
+          valor_texto?: string | null
+        }
+        Update: {
+          archivo_url?: string | null
+          created_at?: string
+          id?: string
+          quote_id?: string
+          requirement_id?: string
+          updated_at?: string
+          valor_bool?: boolean | null
+          valor_fecha?: string | null
+          valor_numero?: number | null
+          valor_texto?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tender_quote_responses_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "tender_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tender_quote_responses_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "tender_requirements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tender_quotes: {
         Row: {
           archivo_url: string | null
@@ -397,26 +451,41 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          nombre: string | null
+          obligatorio: boolean
+          opciones: string[] | null
           orden: number
-          requisito: string
+          requisito: string | null
           tender_id: string
+          tipo: Database["public"]["Enums"]["requirement_type"]
           updated_at: string
+          valor_esperado: string | null
         }
         Insert: {
           created_at?: string
           id?: string
+          nombre?: string | null
+          obligatorio?: boolean
+          opciones?: string[] | null
           orden?: number
-          requisito: string
+          requisito?: string | null
           tender_id: string
+          tipo?: Database["public"]["Enums"]["requirement_type"]
           updated_at?: string
+          valor_esperado?: string | null
         }
         Update: {
           created_at?: string
           id?: string
+          nombre?: string | null
+          obligatorio?: boolean
+          opciones?: string[] | null
           orden?: number
-          requisito?: string
+          requisito?: string | null
           tender_id?: string
+          tipo?: Database["public"]["Enums"]["requirement_type"]
           updated_at?: string
+          valor_esperado?: string | null
         }
         Relationships: [
           {
@@ -684,6 +753,13 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "compras" | "proveedor"
+      requirement_type:
+        | "texto"
+        | "numero"
+        | "booleano"
+        | "lista"
+        | "archivo"
+        | "fecha"
       user_status:
         | "pendiente"
         | "aprobado"
@@ -818,6 +894,14 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "compras", "proveedor"],
+      requirement_type: [
+        "texto",
+        "numero",
+        "booleano",
+        "lista",
+        "archivo",
+        "fecha",
+      ],
       user_status: [
         "pendiente",
         "aprobado",
