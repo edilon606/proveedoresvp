@@ -121,7 +121,7 @@ function TenderDetailPage() {
 
     const supplierIds = Array.from(new Set(qs.map((q) => q.supplier_id)));
     if (supplierIds.length > 0) {
-      const { data: sup } = await supabase.from("profiles").select("id,nombre,apellido,empresa").in("id", supplierIds);
+      const { data: sup } = await supabase.from("profiles").select("id,nombre,apellido,empresa,email,telefono,estado").in("id", supplierIds);
       const map: Record<string, SupplierLite> = {};
       ((sup as SupplierLite[]) ?? []).forEach((s) => { map[s.id] = s; });
       setSuppliers(map);
