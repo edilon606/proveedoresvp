@@ -9,10 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Star, Award, X, FileText } from "lucide-react";
+import { ArrowLeft, Star, Award, X, FileText, Plus, Trash2, ListChecks } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/tenders/$id")({
   head: () => ({ meta: [{ title: "Detalle de licitación" }] }),
