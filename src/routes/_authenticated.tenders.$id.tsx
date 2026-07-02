@@ -33,6 +33,7 @@ interface Quote {
   precio_unitario: number; precio_total: number; tiempo_entrega_dias: number;
   vigencia_dias: number | null;
   comentarios: string | null; archivo_url: string | null;
+  foto_url: string | null;
   cumple_requisitos: boolean;
   recomendado: boolean; created_at: string;
 }
