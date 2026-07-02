@@ -143,7 +143,7 @@ function PurchasesPage() {
     setEditing(null);
     setFecha(new Date().toISOString().slice(0, 10));
     setDepartmentId(""); setMaterialId(""); setSupplierId("");
-    setCantidad(""); setUnidad(""); setPrecioTotal(""); setDiasAbasto("");
+    setCantidad(""); setUnidad(""); setPrecioUnitario(""); setDiasAbasto("");
     setObservaciones(""); setFacturaFile(null); setFacturaUrl(null);
     setOpen(true);
   };
