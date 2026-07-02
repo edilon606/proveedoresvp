@@ -155,7 +155,7 @@ function PurchasesPage() {
     setSupplierId(p.supplier_id);
     setCantidad(String(p.cantidad));
     setUnidad(p.unidad);
-    setPrecioTotal(String(p.precio_total));
+    setPrecioUnitario(String(p.precio_unitario));
     setDiasAbasto(String(p.dias_abasto));
     setObservaciones(p.observaciones ?? "");
     setFacturaFile(null);
