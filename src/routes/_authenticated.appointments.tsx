@@ -163,17 +163,86 @@ function AppointmentsPage() {
     await load();
   };
 
+  const openSchedule = (r: PendingScheduleRow) => {
+    setScheduling(r);
+    setF({ fecha: "", hora: "", lugar: "", contacto: "", obs: "" });
+  };
+
+  const saveSchedule = async () => {
+    if (!scheduling) return;
+    if (!f.fecha || !f.hora) { toast.error("Fecha y hora son obligatorias"); return; }
+    setSaving(true);
+    const { error } = await supabase.rpc("schedule_appointment", {
+      _quote_id: scheduling.quote_id, _fecha: f.fecha, _hora: f.hora,
+      _lugar: f.lugar, _contacto: f.contacto, _observaciones: f.obs,
+    });
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Cita agendada. El proveedor será notificado.");
+    setScheduling(null);
+    await load();
+  };
+
   if (!canManage) return <div className="text-muted-foreground">Solo Administrador y Compras.</div>;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-2"><CalendarDays className="h-7 w-7" /> Calendario de citas</h1>
-        <p className="text-muted-foreground">Todas las citas de proveedores. Reagenda o marca como realizada.</p>
+        <p className="text-muted-foreground">Compras agenda la primera cita tras la aprobación del Administrador. Reagenda o marca como realizada según avance.</p>
       </div>
 
+      {pendingSchedule.length > 0 && (
+        <Card className="border-warning/40">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Clock className="h-5 w-5 text-warning" /> Pendientes de agendar ({pendingSchedule.length})
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Recomendaciones aprobadas por el Administrador. {canSchedule ? "Agenda la primera cita con el proveedor." : ""}
+            </p>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Insumo</TableHead>
+                    <TableHead>Proveedor</TableHead>
+                    <TableHead>Aprobada</TableHead>
+                    <TableHead className="text-right">Acciones</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pendingSchedule.map((r) => (
+                    <TableRow key={r.quote_id}>
+                      <TableCell className="font-medium">{r.material_nombre}</TableCell>
+                      <TableCell>{r.supplier_nombre}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {r.aprobado_at ? new Date(r.aprobado_at).toLocaleDateString("es-MX") : "—"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1 flex-wrap">
+                          <Button size="sm" variant="ghost" asChild><Link to="/tenders/$id" params={{ id: r.tender_id }}>Ver licitación</Link></Button>
+                          {canSchedule && (
+                            <Button size="sm" onClick={() => openSchedule(r)}>
+                              <CalendarDays className="h-4 w-4 mr-1" /> Agendar cita
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {rows === null && <p className="text-muted-foreground">Cargando…</p>}
-      {rows?.length === 0 && <Card><CardContent className="py-8 text-center text-muted-foreground">Sin citas registradas.</CardContent></Card>}
+      {rows?.length === 0 && pendingSchedule.length === 0 && <Card><CardContent className="py-8 text-center text-muted-foreground">Sin citas registradas.</CardContent></Card>}
+
 
       {grouped.map(([fecha, list]) => (
         <Card key={fecha}>
