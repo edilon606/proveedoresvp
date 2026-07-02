@@ -259,6 +259,14 @@ function TenderDetailPage() {
         return;
       }
 
+      if (requirements.length > 0) {
+        const unchecked = requirements.filter((r) => !cumplimientos[r.id]);
+        if (unchecked.length > 0) {
+          toast.error("Debes confirmar que cumples todos los requisitos.");
+          return;
+        }
+      }
+
       setSaving(true);
 
       let archivo_url: string | null = myQuote?.archivo_url ?? null;
@@ -271,6 +279,16 @@ function TenderDetailPage() {
         archivo_url = path;
       }
 
+      let foto_url: string | null = myQuote?.foto_url ?? null;
+      if (foto) {
+        const ext = foto.name.split(".").pop()?.toLowerCase() ?? "";
+        if (!["jpg", "jpeg", "png", "webp"].includes(ext)) throw new Error("Formatos permitidos: JPG, PNG, WEBP");
+        const path = `${profile.id}/${tender.id}-foto-${Date.now()}.${ext}`;
+        const up = await supabase.storage.from("cotizaciones").upload(path, foto, { contentType: foto.type, upsert: false });
+        if (up.error) throw up.error;
+        foto_url = path;
+      }
+
       const payload = {
         tender_id: tender.id, supplier_id: profile.id,
         precio_unitario: v.precioUnit, precio_total: v.precioTotal,
@@ -279,6 +297,7 @@ function TenderDetailPage() {
         comentarios: coment.trim() || null,
         cumple_requisitos: true,
         archivo_url,
+        foto_url,
       };
       let quoteId = myQuote?.id ?? null;
       if (myQuote) {
