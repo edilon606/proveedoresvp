@@ -21,7 +21,7 @@ interface Supplier {
   nombre: string;
   apellido: string;
   email: string;
-  estado: "pendiente" | "aprobado" | "rechazado";
+  estado: "pendiente" | "aprobado" | "licitante" | "rechazado" | "inactivo";
   empresa: string | null;
   rfc: string | null;
   telefono: string | null;
@@ -30,14 +30,18 @@ interface Supplier {
 interface Stats { total: number; activos: number; licitantes: number; pendientes: number; rechazados: number; }
 
 const STATUS_LABEL: Record<string, string> = {
-  aprobado: "Proveedor Aprobado", licitante: "Licitante", pendiente: "Pendiente", rechazado: "Rechazado",
+  aprobado: "Proveedor Aprobado",
+  licitante: "Licitante",
+  inactivo: "Inactivo",
+  pendiente: "Pendiente",
+  rechazado: "Inactivo",
 };
 
 function SuppliersPage() {
   const { canManageSuppliers } = usePermissions();
   const [rows, setRows] = useState<Supplier[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
-  const [filter, setFilter] = useState<"activos" | "pendientes" | "rechazados" | "todos">("todos");
+  const [filter, setFilter] = useState<"licitantes" | "aprobados" | "inactivos" | "todos">("todos");
   const [q, setQ] = useState("");
 
   const load = useCallback(async () => {
@@ -54,9 +58,9 @@ function SuppliersPage() {
   const filtered = useMemo(() => {
     if (!rows) return null;
     let r = rows;
-    if (filter === "activos") r = r.filter((s) => s.estado === "aprobado");
-    else if (filter === "pendientes") r = r.filter((s) => s.estado === "pendiente");
-    else if (filter === "rechazados") r = r.filter((s) => s.estado === "rechazado");
+    if (filter === "aprobados") r = r.filter((s) => s.estado === "aprobado");
+    else if (filter === "licitantes") r = r.filter((s) => s.estado === "licitante");
+    else if (filter === "inactivos") r = r.filter((s) => s.estado === "inactivo" || s.estado === "rechazado" || s.estado === "pendiente");
     if (q.trim()) {
       const needle = q.trim().toLowerCase();
       r = r.filter((s) =>
@@ -76,7 +80,8 @@ function SuppliersPage() {
       pendiente: "bg-warning/15 text-warning-foreground border-warning/40",
       licitante: "bg-chart-5/15 text-chart-5 border-chart-5/40",
       aprobado: "bg-success/15 text-success border-success/40",
-      rechazado: "bg-destructive/15 text-destructive border-destructive/40",
+      rechazado: "bg-muted text-muted-foreground border-muted",
+      inactivo: "bg-muted text-muted-foreground border-muted",
     };
     return <Badge variant="outline" className={`capitalize ${map[s]}`}>{STATUS_LABEL[s] ?? s}</Badge>;
   };
@@ -85,8 +90,7 @@ function SuppliersPage() {
     { label: "Total", value: stats?.total ?? 0, icon: Users, color: "text-primary" },
     { label: "Aprobados", value: stats?.activos ?? 0, icon: CheckCircle2, color: "text-success" },
     { label: "Licitantes", value: stats?.licitantes ?? 0, icon: Clock, color: "text-chart-5" },
-    { label: "Pendientes", value: stats?.pendientes ?? 0, icon: Clock, color: "text-warning" },
-    { label: "Rechazados", value: stats?.rechazados ?? 0, icon: XCircle, color: "text-destructive" },
+    { label: "Inactivos", value: stats?.rechazados ?? 0, icon: XCircle, color: "text-muted-foreground" },
   ];
 
   const recent = rows?.slice(0, 5) ?? [];
