@@ -48,6 +48,7 @@ function TendersPage() {
   const { profile } = useAuth();
   const { isAdmin, isCompras, isProveedor } = usePermissions();
   const canManage = isAdmin || isCompras;
+  const navigate = useNavigate();
 
   const [rows, setRows] = useState<Tender[] | null>(null);
   const [materials, setMaterials] = useState<Material[]>([]);
