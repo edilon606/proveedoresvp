@@ -95,7 +95,7 @@ function AppointmentsPage() {
 
   const complete = async (a: Appointment) => {
     if (!confirm("¿Marcar la cita como REALIZADA?")) return;
-    const { error } = await supabase.rpc("complete_appointment", { _id: a.id, _comentarios: null });
+    const { error } = await supabase.rpc("complete_appointment", { _id: a.id, _comentarios: undefined });
     if (error) { toast.error(error.message); return; }
     toast.success("Cita marcada como realizada");
     await load();
@@ -103,7 +103,7 @@ function AppointmentsPage() {
 
   const cancel = async (a: Appointment) => {
     if (!confirm("¿Cancelar esta cita?")) return;
-    const { error } = await supabase.rpc("cancel_appointment", { _id: a.id, _comentarios: null });
+    const { error } = await supabase.rpc("cancel_appointment", { _id: a.id, _comentarios: undefined });
     if (error) { toast.error(error.message); return; }
     toast.success("Cita cancelada");
     await load();
