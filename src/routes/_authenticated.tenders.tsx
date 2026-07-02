@@ -50,7 +50,9 @@ function TendersPage() {
   const [unidad, setUnidad] = useState("");
   const [fechaLimite, setFechaLimite] = useState("");
   const [comentarios, setComentarios] = useState("");
+  const [reqs, setReqs] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [tR, mR, cR, uR] = await Promise.all([
