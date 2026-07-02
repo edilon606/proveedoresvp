@@ -197,10 +197,10 @@ function PurchasesPage() {
         supplierId: z.string().uuid("Selecciona un proveedor"),
         cantidad: z.coerce.number().positive("Cantidad debe ser > 0"),
         unidad: z.string().min(1, "Selecciona una unidad"),
-        precioTotal: z.coerce.number().positive("Precio total debe ser > 0"),
+        precioUnitario: z.coerce.number().positive("Precio unitario debe ser > 0"),
         diasAbasto: z.coerce.number().int().positive("Días de abasto debe ser > 0"),
       });
-      const v = schema.parse({ fecha, departmentId, materialId, supplierId, cantidad, unidad, precioTotal, diasAbasto });
+      const v = schema.parse({ fecha, departmentId, materialId, supplierId, cantidad, unidad, precioUnitario, diasAbasto });
       setSaving(true);
 
       let url = facturaUrl;
@@ -213,8 +213,8 @@ function PurchasesPage() {
         url = path;
       }
 
-      const precio_unitario = v.precioTotal / v.cantidad;
-      const costo_por_dia = v.precioTotal / v.diasAbasto;
+      const precio_total = v.cantidad * v.precioUnitario;
+      const costo_por_dia = precio_total / v.diasAbasto;
 
       const payload = {
         department_id: v.departmentId,
@@ -222,8 +222,8 @@ function PurchasesPage() {
         supplier_id: v.supplierId,
         cantidad: v.cantidad,
         unidad: v.unidad,
-        precio_total: v.precioTotal,
-        precio_unitario,
+        precio_total,
+        precio_unitario: v.precioUnitario,
         dias_abasto: v.diasAbasto,
         costo_por_dia,
         factura_url: url,
