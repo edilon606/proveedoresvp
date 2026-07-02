@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Star, Award, X, FileText, Plus, Trash2, ListChecks, Save } from "lucide-react";
+import { ArrowLeft, Star, Award, X, FileText, Image as ImageIcon, Plus, Trash2, ListChecks, Save } from "lucide-react";
 import { REQ_TYPE_LABEL, type RequirementType } from "@/lib/tender-requirements";
 
 export const Route = createFileRoute("/_authenticated/tenders/$id")({
@@ -33,6 +33,7 @@ interface Quote {
   precio_unitario: number; precio_total: number; tiempo_entrega_dias: number;
   vigencia_dias: number | null;
   comentarios: string | null; archivo_url: string | null;
+  foto_url: string | null;
   cumple_requisitos: boolean;
   recomendado: boolean; created_at: string;
 }
@@ -87,6 +88,8 @@ function TenderDetailPage() {
   const [vigencia, setVigencia] = useState("");
   const [coment, setComent] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [foto, setFoto] = useState<File | null>(null);
+  const [cumplimientos, setCumplimientos] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -99,7 +102,7 @@ function TenderDetailPage() {
     const [mR, cR, qR, rR] = await Promise.all([
       supabase.from("materials").select("nombre").eq("id", t.material_id).maybeSingle(),
       supabase.from("supplier_categories").select("nombre").eq("id", t.category_id).maybeSingle(),
-      supabase.from("tender_quotes").select("*").eq("tender_id", id).order("precio_total", { ascending: true }),
+      supabase.from("tender_quotes").select("*").eq("tender_id", id).order("precio_unitario", { ascending: true }),
       supabase.from("tender_requirements").select("*").eq("tender_id", id).order("orden", { ascending: true }).order("created_at", { ascending: true }),
     ]);
     setMaterialName(((mR.data as { nombre: string } | null)?.nombre) ?? "—");
@@ -162,6 +165,15 @@ function TenderDetailPage() {
       setComent(myQuote.comentarios ?? "");
     }
   }, [myQuote]);
+
+  useEffect(() => {
+    // prefill cumplimientos: if already submitted, mark all as confirmed
+    setCumplimientos((prev) => {
+      const next: Record<string, boolean> = {};
+      for (const r of requirements) next[r.id] = prev[r.id] ?? !!myQuote;
+      return next;
+    });
+  }, [requirements, myQuote]);
 
   const setResp = (rid: string, patch: Partial<RespValue>) =>
     setResponses((p) => ({ ...p, [rid]: { ...(p[rid] ?? {}), ...patch } }));
@@ -247,6 +259,14 @@ function TenderDetailPage() {
         return;
       }
 
+      if (requirements.length > 0) {
+        const unchecked = requirements.filter((r) => !cumplimientos[r.id]);
+        if (unchecked.length > 0) {
+          toast.error("Debes confirmar que cumples todos los requisitos.");
+          return;
+        }
+      }
+
       setSaving(true);
 
       let archivo_url: string | null = myQuote?.archivo_url ?? null;
@@ -259,6 +279,16 @@ function TenderDetailPage() {
         archivo_url = path;
       }
 
+      let foto_url: string | null = myQuote?.foto_url ?? null;
+      if (foto) {
+        const ext = foto.name.split(".").pop()?.toLowerCase() ?? "";
+        if (!["jpg", "jpeg", "png", "webp"].includes(ext)) throw new Error("Formatos permitidos: JPG, PNG, WEBP");
+        const path = `${profile.id}/${tender.id}-foto-${Date.now()}.${ext}`;
+        const up = await supabase.storage.from("cotizaciones").upload(path, foto, { contentType: foto.type, upsert: false });
+        if (up.error) throw up.error;
+        foto_url = path;
+      }
+
       const payload = {
         tender_id: tender.id, supplier_id: profile.id,
         precio_unitario: v.precioUnit, precio_total: v.precioTotal,
@@ -267,6 +297,7 @@ function TenderDetailPage() {
         comentarios: coment.trim() || null,
         cumple_requisitos: true,
         archivo_url,
+        foto_url,
       };
       let quoteId = myQuote?.id ?? null;
       if (myQuote) {
@@ -317,6 +348,7 @@ function TenderDetailPage() {
       });
       toast.success(myQuote ? "Cotización actualizada correctamente" : "Cotización enviada correctamente.");
       setFile(null);
+      setFoto(null);
       await load();
     } catch (err) {
       toast.error(err instanceof z.ZodError ? err.errors[0].message : err instanceof Error ? err.message : "Error");
@@ -513,24 +545,41 @@ function TenderDetailPage() {
               <div className="space-y-1.5"><Label>Vigencia de la cotización (días)</Label><Input type="number" min="1" value={vigencia} onChange={(e) => setVigencia(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
             </div>
             <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={2} value={coment} onChange={(e) => setComent(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
-            <div className="space-y-1.5">
-              <Label>Archivo PDF general (opcional)</Label>
-              <Input type="file" accept=".pdf,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={!isOpen || !canSubmitQuotes} />
-              {myQuote?.archivo_url && !file && (
-                <button type="button" onClick={() => openArchivo(myQuote.archivo_url!)} className="text-xs text-primary underline">Ver archivo actual</button>
-              )}
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Fotografía del producto (JPG, PNG, WEBP)</Label>
+                <Input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} disabled={!isOpen || !canSubmitQuotes} />
+                {myQuote?.foto_url && !foto && (
+                  <button type="button" onClick={() => openArchivo(myQuote.foto_url!)} className="text-xs text-primary underline">Ver fotografía actual</button>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label>Archivo PDF (ficha técnica, catálogo, certificados)</Label>
+                <Input type="file" accept=".pdf,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={!isOpen || !canSubmitQuotes} />
+                {myQuote?.archivo_url && !file && (
+                  <button type="button" onClick={() => openArchivo(myQuote.archivo_url!)} className="text-xs text-primary underline">Ver PDF actual</button>
+                )}
+              </div>
             </div>
 
             {requirements.length > 0 && (
               <div className="border-t pt-3 space-y-3">
                 <div className="text-sm font-medium">Requisitos de la licitación</div>
                 {requirements.map((req) => (
-                  <div key={req.id} className="space-y-1.5">
+                  <div key={req.id} className="space-y-1.5 border rounded-md p-3 bg-muted/20">
                     <Label className="flex items-center gap-2">
-                      <span>{reqLabel(req)}{req.obligatorio && <span className="text-destructive"> *</span>}</span>
+                      <span className="font-medium">{reqLabel(req)}{req.obligatorio && <span className="text-destructive"> *</span>}</span>
                       <span className="text-xs text-muted-foreground">({REQ_TYPE_LABEL[req.tipo]}{req.valor_esperado ? ` · esperado: ${req.valor_esperado}` : ""})</span>
                     </Label>
                     {renderReqInput(req)}
+                    <label className="flex items-center gap-2 pt-1 text-sm cursor-pointer">
+                      <Checkbox
+                        checked={!!cumplimientos[req.id]}
+                        onCheckedChange={(v) => setCumplimientos((p) => ({ ...p, [req.id]: !!v }))}
+                        disabled={!isOpen || !canSubmitQuotes}
+                      />
+                      <span>Cumplo con este requisito.</span>
+                    </label>
                   </div>
                 ))}
               </div>
@@ -554,31 +603,44 @@ function TenderDetailPage() {
                   <TableHead>Precio unitario</TableHead>
                   <TableHead>Precio total</TableHead>
                   <TableHead>Entrega</TableHead>
-                  <TableHead>Fecha</TableHead>
+                  <TableHead>Vigencia</TableHead>
+                  <TableHead>Comentarios</TableHead>
+                  <TableHead>Foto</TableHead>
                   <TableHead>PDF</TableHead>
+                  <TableHead>Fecha envío</TableHead>
                   {canManage && <TableHead className="text-right">Acciones</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {quotes.length === 0 && <TableRow><TableCell colSpan={canManage ? 7 : 6} className="text-center py-6 text-muted-foreground">Sin cotizaciones aún</TableCell></TableRow>}
+                {quotes.length === 0 && <TableRow><TableCell colSpan={canManage ? 11 : 10} className="text-center py-6 text-muted-foreground">Sin cotizaciones aún</TableCell></TableRow>}
                 {quotes.map((q) => {
                   const winner = tender.awarded_quote_id === q.id;
+                  const canSeeFiles = canManage || q.supplier_id === profile?.id;
                   return (
                     <TableRow key={q.id} className={winner ? "bg-primary/5" : undefined}>
-                      <TableCell className="font-medium flex items-center gap-2">
-                        {canManage ? supplierLabel(q.supplier_id) : (q.supplier_id === profile?.id ? "Tu cotización" : "—")}
-                        {q.recomendado && <Badge variant="outline" className="bg-warning/15 text-warning border-warning/40"><Star className="h-3 w-3 mr-1" /> Recomendado</Badge>}
-                        {winner && <Badge variant="outline" className="bg-primary/15 text-primary border-primary/40"><Award className="h-3 w-3 mr-1" /> Ganador</Badge>}
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {canManage ? supplierLabel(q.supplier_id) : (q.supplier_id === profile?.id ? "Tu cotización" : "—")}
+                          {q.recomendado && <Badge variant="outline" className="bg-warning/15 text-warning border-warning/40"><Star className="h-3 w-3 mr-1" /> Recomendado</Badge>}
+                          {winner && <Badge variant="outline" className="bg-primary/15 text-primary border-primary/40"><Award className="h-3 w-3 mr-1" /> Ganador</Badge>}
+                        </div>
                       </TableCell>
                       <TableCell>{money(q.precio_unitario)}</TableCell>
                       <TableCell className="font-medium">{money(q.precio_total)}</TableCell>
                       <TableCell>{q.tiempo_entrega_dias} días</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{new Date(q.created_at).toLocaleDateString("es-MX")}</TableCell>
+                      <TableCell>{q.vigencia_dias != null ? `${q.vigencia_dias} días` : "—"}</TableCell>
+                      <TableCell className="max-w-[220px] text-xs text-muted-foreground truncate" title={q.comentarios ?? ""}>{q.comentarios ?? "—"}</TableCell>
                       <TableCell>
-                        {q.archivo_url && (canManage || q.supplier_id === profile?.id) && (
-                          <Button size="icon" variant="ghost" onClick={() => openArchivo(q.archivo_url!)}><FileText className="h-4 w-4" /></Button>
-                        )}
+                        {q.foto_url && canSeeFiles ? (
+                          <Button size="icon" variant="ghost" onClick={() => openArchivo(q.foto_url!)}><ImageIcon className="h-4 w-4" /></Button>
+                        ) : <span className="text-xs text-muted-foreground">—</span>}
                       </TableCell>
+                      <TableCell>
+                        {q.archivo_url && canSeeFiles ? (
+                          <Button size="icon" variant="ghost" onClick={() => openArchivo(q.archivo_url!)}><FileText className="h-4 w-4" /></Button>
+                        ) : <span className="text-xs text-muted-foreground">—</span>}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{new Date(q.created_at).toLocaleString("es-MX")}</TableCell>
                       {canManage && (
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">

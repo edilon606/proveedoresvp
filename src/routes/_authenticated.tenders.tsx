@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -48,6 +48,7 @@ function TendersPage() {
   const { profile } = useAuth();
   const { isAdmin, isCompras, isProveedor } = usePermissions();
   const canManage = isAdmin || isCompras;
+  const navigate = useNavigate();
 
   const [rows, setRows] = useState<Tender[] | null>(null);
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -300,13 +301,17 @@ function TendersPage() {
                 {rows === null && <TableRow><TableCell colSpan={6} className="text-center py-6 text-muted-foreground">Cargando…</TableCell></TableRow>}
                 {filtered?.length === 0 && <TableRow><TableCell colSpan={6} className="text-center py-6 text-muted-foreground">Sin licitaciones</TableCell></TableRow>}
                 {filtered?.map((t) => (
-                  <TableRow key={t.id}>
+                  <TableRow
+                    key={t.id}
+                    className="cursor-pointer hover:bg-muted/40"
+                    onClick={() => navigate({ to: "/tenders/$id", params: { id: t.id } })}
+                  >
                     <TableCell className="font-medium">{matName(t.material_id)}</TableCell>
                     <TableCell className="hidden sm:table-cell text-muted-foreground">{catName(t.category_id)}</TableCell>
                     <TableCell>{Number(t.cantidad)} {t.unidad}</TableCell>
                     <TableCell className="hidden sm:table-cell">{t.fecha_limite}</TableCell>
                     <TableCell>{badgeFor(t.estado)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1">
                         <Link to="/tenders/$id" params={{ id: t.id }}>
                           <Button size="sm" variant="ghost"><Eye className="h-4 w-4 mr-1.5" /> Ver</Button>
