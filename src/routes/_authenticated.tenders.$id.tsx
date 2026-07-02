@@ -79,6 +79,7 @@ function TenderDetailPage() {
   const [myQuote, setMyQuote] = useState<Quote | null>(null);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [responses, setResponses] = useState<Record<string, RespValue>>({}); // by requirement_id
+  const [apptByQuote, setApptByQuote] = useState<Record<string, string>>({}); // quote_id -> latest appointment estado
 
   // new-req form (admin)
   const [newReq, setNewReq] = useState<{ nombre: string; tipo: RequirementType; valor_esperado: string; obligatorio: boolean; opcionesText: string }>({ nombre: "", tipo: "texto", valor_esperado: "", obligatorio: true, opcionesText: "" });
@@ -166,6 +167,22 @@ function TenderDetailPage() {
     if (canManage) {
       const { data: hist } = await supabase.from("tender_history").select("id,evento,created_at,payload").eq("tender_id", id).order("created_at", { ascending: false });
       setHistory((hist as HistoryRow[]) ?? []);
+    }
+
+    // Load appointments for this tender to determine which quotes are ready to be awarded
+    if (qs.length > 0) {
+      const { data: appts } = await supabase
+        .from("supplier_appointments")
+        .select("quote_id, estado, created_at")
+        .eq("tender_id", id)
+        .order("created_at", { ascending: false });
+      const map: Record<string, string> = {};
+      ((appts as { quote_id: string; estado: string; created_at: string }[]) ?? []).forEach((a) => {
+        if (!map[a.quote_id]) map[a.quote_id] = a.estado; // latest first due to order
+      });
+      setApptByQuote(map);
+    } else {
+      setApptByQuote({});
     }
   }, [id, profile, isProveedor, canManage]);
 
@@ -678,8 +695,8 @@ function TenderDetailPage() {
                             <Button size="sm" variant="ghost" onClick={() => toggleRecommended(q)}>
                               <Star className={`h-4 w-4 ${q.recomendado ? "fill-warning text-warning" : ""}`} />
                             </Button>
-                            {isAdmin && isOpen && (
-                              <Button size="sm" onClick={() => awardTo(q)}><Award className="h-4 w-4 mr-1" /> Adjudicar</Button>
+                            {isOpen && q.aprobacion_estado === "aprobada" && apptByQuote[q.id] === "realizada" && (
+                              <Button size="sm" onClick={() => awardTo(q)}><Award className="h-4 w-4 mr-1" /> Adjudicar Licitación</Button>
                             )}
                           </div>
                         </TableCell>
