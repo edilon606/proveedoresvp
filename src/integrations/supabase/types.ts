@@ -785,17 +785,7 @@ export type Database = {
           total_usuarios: number
         }[]
       }
-      approve_recommendation: {
-        Args: {
-          _contacto: string
-          _fecha: string
-          _hora: string
-          _lugar: string
-          _observaciones: string
-          _quote_id: string
-        }
-        Returns: string
-      }
+      approve_recommendation: { Args: { _quote_id: string }; Returns: string }
       award_tender: {
         Args: { _quote_id: string; _tender_id: string }
         Returns: undefined
@@ -943,6 +933,17 @@ export type Database = {
           _observaciones: string
         }
         Returns: undefined
+      }
+      schedule_appointment: {
+        Args: {
+          _contacto: string
+          _fecha: string
+          _hora: string
+          _lugar: string
+          _observaciones: string
+          _quote_id: string
+        }
+        Returns: string
       }
       set_supplier_inactive: {
         Args: { _supplier_id: string }
