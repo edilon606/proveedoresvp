@@ -348,6 +348,7 @@ function TenderDetailPage() {
       });
       toast.success(myQuote ? "Cotización actualizada correctamente" : "Cotización enviada correctamente.");
       setFile(null);
+      setFoto(null);
       await load();
     } catch (err) {
       toast.error(err instanceof z.ZodError ? err.errors[0].message : err instanceof Error ? err.message : "Error");
