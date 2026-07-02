@@ -325,7 +325,15 @@ function TenderDetailPage() {
               )}
             </div>
             {isOpen && canSubmitQuotes && (
-              <Button onClick={submitQuote} disabled={saving}>{saving ? "Enviando…" : myQuote ? "Actualizar cotización" : "Enviar Cotización"}</Button>
+              <div className="flex items-start gap-2 pt-2 border-t">
+                <Checkbox id="cumple" checked={cumple} onCheckedChange={(v) => setCumple(!!v)} />
+                <Label htmlFor="cumple" className="text-sm leading-snug cursor-pointer">
+                  Confirmo que mi producto cumple con todos los requisitos solicitados.
+                </Label>
+              </div>
+            )}
+            {isOpen && canSubmitQuotes && (
+              <Button onClick={submitQuote} disabled={saving || !cumple}>{saving ? "Enviando…" : myQuote ? "Actualizar cotización" : "Enviar Cotización"}</Button>
             )}
           </CardContent>
         </Card>
