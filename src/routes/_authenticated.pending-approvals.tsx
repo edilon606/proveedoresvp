@@ -118,7 +118,7 @@ function PendingApprovalsPage() {
                 <Button size="sm" variant="outline" asChild><Link to="/tenders/$id" params={{ id: r.tender_id }}>Ver licitación</Link></Button>
               </div>
               <div className="flex gap-2 pt-2 border-t">
-                <Button onClick={() => setApproving(r)}><CheckCircle2 className="h-4 w-4 mr-1.5" /> Aprobar y agendar</Button>
+                <Button onClick={() => setApproving(r)}><CheckCircle2 className="h-4 w-4 mr-1.5" /> Aprobar</Button>
                 <Button variant="destructive" onClick={() => setRejecting(r)}><XCircle className="h-4 w-4 mr-1.5" /> Rechazar</Button>
               </div>
             </CardContent>
@@ -128,15 +128,10 @@ function PendingApprovalsPage() {
 
       <Dialog open={!!approving} onOpenChange={(o) => { if (!o) setApproving(null); }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Agendar cita con {approving?.supplier_nombre}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label>Fecha</Label><Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></div>
-              <div className="space-y-1.5"><Label>Hora</Label><Input type="time" value={hora} onChange={(e) => setHora(e.target.value)} /></div>
-            </div>
-            <div className="space-y-1.5"><Label>Lugar</Label><Input value={lugar} onChange={(e) => setLugar(e.target.value)} placeholder="Oficinas centrales, sala 3…" /></div>
-            <div className="space-y-1.5"><Label>Persona de contacto</Label><Input value={contacto} onChange={(e) => setContacto(e.target.value)} /></div>
-            <div className="space-y-1.5"><Label>Observaciones</Label><Textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} /></div>
+          <DialogHeader><DialogTitle>Aprobar recomendación de {approving?.supplier_nombre}</DialogTitle></DialogHeader>
+          <div className="text-sm text-muted-foreground">
+            La propuesta quedará como <span className="font-medium text-foreground">Aprobada — Pendiente de cita</span>.
+            El área de <span className="font-medium text-foreground">Compras</span> será responsable de agendar la cita con el proveedor.
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproving(null)}>Cancelar</Button>
@@ -144,6 +139,7 @@ function PendingApprovalsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
 
       <Dialog open={!!rejecting} onOpenChange={(o) => { if (!o) setRejecting(null); }}>
         <DialogContent>
