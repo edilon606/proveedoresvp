@@ -332,6 +332,7 @@ export type Database = {
           tender_id: string
           tiempo_entrega_dias: number
           updated_at: string
+          vigencia_dias: number | null
         }
         Insert: {
           archivo_url?: string | null
@@ -347,6 +348,7 @@ export type Database = {
           tender_id: string
           tiempo_entrega_dias: number
           updated_at?: string
+          vigencia_dias?: number | null
         }
         Update: {
           archivo_url?: string | null
@@ -362,6 +364,7 @@ export type Database = {
           tender_id?: string
           tiempo_entrega_dias?: number
           updated_at?: string
+          vigencia_dias?: number | null
         }
         Relationships: [
           {
@@ -578,6 +581,10 @@ export type Database = {
           variacion_pct: number
         }[]
       }
+      promote_supplier_to_approved: {
+        Args: { _supplier_id: string }
+        Returns: undefined
+      }
       purchases_stats: {
         Args: never
         Returns: {
@@ -609,6 +616,14 @@ export type Database = {
           p_telefono?: string
         }
         Returns: Database["public"]["Enums"]["user_status"]
+      }
+      set_supplier_inactive: {
+        Args: { _supplier_id: string }
+        Returns: undefined
+      }
+      set_supplier_licitante: {
+        Args: { _supplier_id: string }
+        Returns: undefined
       }
       set_user_status: {
         Args: {
