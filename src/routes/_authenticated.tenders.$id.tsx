@@ -642,6 +642,9 @@ function TenderDetailPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           {canManage ? supplierLabel(q.supplier_id) : (q.supplier_id === profile?.id ? "Tu cotización" : "—")}
                           {q.recomendado && <Badge variant="outline" className="bg-warning/15 text-warning border-warning/40"><Star className="h-3 w-3 mr-1" /> Recomendado</Badge>}
+                          {q.aprobacion_estado === "pendiente" && <Badge variant="outline">Pendiente aprobación</Badge>}
+                          {q.aprobacion_estado === "aprobada" && <Badge variant="outline" className="bg-success/15 text-success border-success/40">Aprobado</Badge>}
+                          {q.aprobacion_estado === "rechazada" && <Badge variant="outline" className="bg-destructive/15 text-destructive border-destructive/40" title={q.motivo_rechazo ?? ""}>Rechazado</Badge>}
                           {winner && <Badge variant="outline" className="bg-primary/15 text-primary border-primary/40"><Award className="h-3 w-3 mr-1" /> Ganador</Badge>}
                         </div>
                       </TableCell>
