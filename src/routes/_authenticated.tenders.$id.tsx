@@ -113,11 +113,39 @@ function TenderDetailPage() {
       setTiempo(String(myQuote.tiempo_entrega_dias));
       setVigencia(myQuote.vigencia_dias != null ? String(myQuote.vigencia_dias) : "");
       setComent(myQuote.comentarios ?? "");
+      setCumple(!!myQuote.cumple_requisitos);
     }
   }, [myQuote]);
 
+  const addRequirement = async () => {
+    if (!tender) return;
+    const txt = newReq.trim();
+    if (!txt) { toast.error("Escribe el requisito"); return; }
+    setSavingReq(true);
+    const orden = (requirements[requirements.length - 1]?.orden ?? 0) + 1;
+    const { error } = await supabase.from("tender_requirements").insert({ tender_id: tender.id, requisito: txt, orden });
+    setSavingReq(false);
+    if (error) { toast.error(error.message); return; }
+    setNewReq("");
+    await load();
+  };
+
+  const updateRequirement = async (r: Requirement, value: string) => {
+    const { error } = await supabase.from("tender_requirements").update({ requisito: value }).eq("id", r.id);
+    if (error) { toast.error(error.message); return; }
+    await load();
+  };
+
+  const deleteRequirement = async (r: Requirement) => {
+    if (!confirm("¿Eliminar este requisito?")) return;
+    const { error } = await supabase.from("tender_requirements").delete().eq("id", r.id);
+    if (error) { toast.error(error.message); return; }
+    await load();
+  };
+
   const submitQuote = async () => {
     if (!profile || !tender) return;
+    if (!cumple) { toast.error("Debes confirmar que cumples todos los requisitos"); return; }
     try {
       const v = z.object({
         precioUnit: z.coerce.number().positive("Precio unitario debe ser > 0"),
@@ -143,18 +171,18 @@ function TenderDetailPage() {
         tiempo_entrega_dias: v.tiempo,
         vigencia_dias: v.vigencia,
         comentarios: coment.trim() || null,
+        cumple_requisitos: true,
         archivo_url,
       };
       const { error } = myQuote
         ? await supabase.from("tender_quotes").update(payload).eq("id", myQuote.id)
         : await supabase.from("tender_quotes").insert(payload);
       if (error) throw error;
-      // Historial (opcional; si RLS lo bloquea no interrumpe el envío)
       await supabase.from("tender_history").insert({
         tender_id: tender.id, evento: myQuote ? "cotizacion_actualizada" : "cotizacion_enviada", actor_id: profile.id,
         payload: { precio_total: v.precioTotal },
       });
-      toast.success(myQuote ? "Cotización actualizada" : "Cotización enviada");
+      toast.success(myQuote ? "Cotización actualizada correctamente" : "Cotización enviada correctamente.");
       setFile(null);
       await load();
     } catch (err) {
