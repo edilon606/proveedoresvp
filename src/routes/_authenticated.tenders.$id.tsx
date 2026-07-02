@@ -168,6 +168,22 @@ function TenderDetailPage() {
       const { data: hist } = await supabase.from("tender_history").select("id,evento,created_at,payload").eq("tender_id", id).order("created_at", { ascending: false });
       setHistory((hist as HistoryRow[]) ?? []);
     }
+
+    // Load appointments for this tender to determine which quotes are ready to be awarded
+    if (qs.length > 0) {
+      const { data: appts } = await supabase
+        .from("supplier_appointments")
+        .select("quote_id, estado, created_at")
+        .eq("tender_id", id)
+        .order("created_at", { ascending: false });
+      const map: Record<string, string> = {};
+      ((appts as { quote_id: string; estado: string; created_at: string }[]) ?? []).forEach((a) => {
+        if (!map[a.quote_id]) map[a.quote_id] = a.estado; // latest first due to order
+      });
+      setApptByQuote(map);
+    } else {
+      setApptByQuote({});
+    }
   }, [id, profile, isProveedor, canManage]);
 
   useEffect(() => { load(); }, [load]);
