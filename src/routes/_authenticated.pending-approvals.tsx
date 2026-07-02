@@ -35,11 +35,6 @@ function PendingApprovalsPage() {
   const [approving, setApproving] = useState<PendingRow | null>(null);
   const [rejecting, setRejecting] = useState<PendingRow | null>(null);
   const [motivo, setMotivo] = useState("");
-  const [fecha, setFecha] = useState("");
-  const [hora, setHora] = useState("");
-  const [lugar, setLugar] = useState("");
-  const [contacto, setContacto] = useState("");
-  const [obs, setObs] = useState("");
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -58,16 +53,12 @@ function PendingApprovalsPage() {
 
   const approve = async () => {
     if (!approving) return;
-    if (!fecha || !hora) { toast.error("Fecha y hora son obligatorias"); return; }
     setSaving(true);
-    const { error } = await supabase.rpc("approve_recommendation", {
-      _quote_id: approving.quote_id, _fecha: fecha, _hora: hora,
-      _lugar: lugar, _contacto: contacto, _observaciones: obs,
-    });
+    const { error } = await supabase.rpc("approve_recommendation", { _quote_id: approving.quote_id });
     setSaving(false);
     if (error) { toast.error(error.message); return; }
-    toast.success("Aprobado. Cita agendada.");
-    setApproving(null); setFecha(""); setHora(""); setLugar(""); setContacto(""); setObs("");
+    toast.success("Recomendación aprobada. Compras podrá agendar la cita.");
+    setApproving(null);
     await load();
   };
 
@@ -82,6 +73,7 @@ function PendingApprovalsPage() {
     setRejecting(null); setMotivo("");
     await load();
   };
+
 
   if (!isAdmin) return <div className="text-muted-foreground">Solo administradores.</div>;
 
