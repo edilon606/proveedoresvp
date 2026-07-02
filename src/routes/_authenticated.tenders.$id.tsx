@@ -92,12 +92,16 @@ function TenderDetailPage() {
   const [cumplimientos, setCumplimientos] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
 
+  const [notFound, setNotFound] = useState(false);
+
   const load = useCallback(async () => {
     const tR = await supabase.from("tenders").select("*").eq("id", id).maybeSingle();
     if (tR.error) { toast.error(tR.error.message); return; }
     const t = tR.data as Tender | null;
     setTender(t);
-    if (!t) return;
+    if (!t) { setNotFound(true); return; }
+    setNotFound(false);
+
 
     const [mR, cR, qR, rR] = await Promise.all([
       supabase.from("materials").select("nombre").eq("id", t.material_id).maybeSingle(),
