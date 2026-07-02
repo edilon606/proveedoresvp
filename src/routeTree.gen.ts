@@ -16,6 +16,7 @@ import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPurchasesRouteImport } from './routes/_authenticated.purchases'
 import { Route as AuthenticatedPendingApprovalsRouteImport } from './routes/_authenticated.pending-approvals'
 import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated.my-profile'
+import { Route as AuthenticatedMyAppointmentsRouteImport } from './routes/_authenticated.my-appointments'
 import { Route as AuthenticatedMaterialsRouteImport } from './routes/_authenticated.materials'
 import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenticated.departments'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
@@ -61,6 +62,12 @@ const AuthenticatedMyProfileRoute = AuthenticatedMyProfileRouteImport.update({
   path: '/my-profile',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedMyAppointmentsRoute =
+  AuthenticatedMyAppointmentsRouteImport.update({
+    id: '/my-appointments',
+    path: '/my-appointments',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedMaterialsRoute = AuthenticatedMaterialsRouteImport.update({
   id: '/materials',
   path: '/materials',
@@ -120,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/materials': typeof AuthenticatedMaterialsRoute
+  '/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
   '/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
@@ -137,6 +145,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/materials': typeof AuthenticatedMaterialsRoute
+  '/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
   '/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
@@ -156,6 +165,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/departments': typeof AuthenticatedDepartmentsRoute
   '/_authenticated/materials': typeof AuthenticatedMaterialsRoute
+  '/_authenticated/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
   '/_authenticated/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/_authenticated/purchases': typeof AuthenticatedPurchasesRoute
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/departments'
     | '/materials'
+    | '/my-appointments'
     | '/my-profile'
     | '/pending-approvals'
     | '/purchases'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/departments'
     | '/materials'
+    | '/my-appointments'
     | '/my-profile'
     | '/pending-approvals'
     | '/purchases'
@@ -210,6 +222,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/departments'
     | '/_authenticated/materials'
+    | '/_authenticated/my-appointments'
     | '/_authenticated/my-profile'
     | '/_authenticated/pending-approvals'
     | '/_authenticated/purchases'
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/my-profile'
       fullPath: '/my-profile'
       preLoaderRoute: typeof AuthenticatedMyProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/my-appointments': {
+      id: '/_authenticated/my-appointments'
+      path: '/my-appointments'
+      fullPath: '/my-appointments'
+      preLoaderRoute: typeof AuthenticatedMyAppointmentsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/materials': {
@@ -363,6 +383,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDepartmentsRoute: typeof AuthenticatedDepartmentsRoute
   AuthenticatedMaterialsRoute: typeof AuthenticatedMaterialsRoute
+  AuthenticatedMyAppointmentsRoute: typeof AuthenticatedMyAppointmentsRoute
   AuthenticatedMyProfileRoute: typeof AuthenticatedMyProfileRoute
   AuthenticatedPendingApprovalsRoute: typeof AuthenticatedPendingApprovalsRoute
   AuthenticatedPurchasesRoute: typeof AuthenticatedPurchasesRoute
@@ -378,6 +399,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDepartmentsRoute: AuthenticatedDepartmentsRoute,
   AuthenticatedMaterialsRoute: AuthenticatedMaterialsRoute,
+  AuthenticatedMyAppointmentsRoute: AuthenticatedMyAppointmentsRoute,
   AuthenticatedMyProfileRoute: AuthenticatedMyProfileRoute,
   AuthenticatedPendingApprovalsRoute: AuthenticatedPendingApprovalsRoute,
   AuthenticatedPurchasesRoute: AuthenticatedPurchasesRoute,

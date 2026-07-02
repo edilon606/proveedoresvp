@@ -62,7 +62,7 @@ function MyAppointmentsPage() {
 
   const cancelar = async (a: Appointment) => {
     if (!confirm("¿Cancelar esta cita?")) return;
-    const { error } = await supabase.rpc("cancel_appointment", { _id: a.id, _comentarios: null });
+    const { error } = await supabase.rpc("cancel_appointment", { _id: a.id, _comentarios: undefined });
     if (error) { toast.error(error.message); return; }
     toast.success("Cita cancelada");
     await load();
