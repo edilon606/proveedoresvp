@@ -603,31 +603,44 @@ function TenderDetailPage() {
                   <TableHead>Precio unitario</TableHead>
                   <TableHead>Precio total</TableHead>
                   <TableHead>Entrega</TableHead>
-                  <TableHead>Fecha</TableHead>
+                  <TableHead>Vigencia</TableHead>
+                  <TableHead>Comentarios</TableHead>
+                  <TableHead>Foto</TableHead>
                   <TableHead>PDF</TableHead>
+                  <TableHead>Fecha envío</TableHead>
                   {canManage && <TableHead className="text-right">Acciones</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {quotes.length === 0 && <TableRow><TableCell colSpan={canManage ? 7 : 6} className="text-center py-6 text-muted-foreground">Sin cotizaciones aún</TableCell></TableRow>}
+                {quotes.length === 0 && <TableRow><TableCell colSpan={canManage ? 11 : 10} className="text-center py-6 text-muted-foreground">Sin cotizaciones aún</TableCell></TableRow>}
                 {quotes.map((q) => {
                   const winner = tender.awarded_quote_id === q.id;
+                  const canSeeFiles = canManage || q.supplier_id === profile?.id;
                   return (
                     <TableRow key={q.id} className={winner ? "bg-primary/5" : undefined}>
-                      <TableCell className="font-medium flex items-center gap-2">
-                        {canManage ? supplierLabel(q.supplier_id) : (q.supplier_id === profile?.id ? "Tu cotización" : "—")}
-                        {q.recomendado && <Badge variant="outline" className="bg-warning/15 text-warning border-warning/40"><Star className="h-3 w-3 mr-1" /> Recomendado</Badge>}
-                        {winner && <Badge variant="outline" className="bg-primary/15 text-primary border-primary/40"><Award className="h-3 w-3 mr-1" /> Ganador</Badge>}
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {canManage ? supplierLabel(q.supplier_id) : (q.supplier_id === profile?.id ? "Tu cotización" : "—")}
+                          {q.recomendado && <Badge variant="outline" className="bg-warning/15 text-warning border-warning/40"><Star className="h-3 w-3 mr-1" /> Recomendado</Badge>}
+                          {winner && <Badge variant="outline" className="bg-primary/15 text-primary border-primary/40"><Award className="h-3 w-3 mr-1" /> Ganador</Badge>}
+                        </div>
                       </TableCell>
                       <TableCell>{money(q.precio_unitario)}</TableCell>
                       <TableCell className="font-medium">{money(q.precio_total)}</TableCell>
                       <TableCell>{q.tiempo_entrega_dias} días</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{new Date(q.created_at).toLocaleDateString("es-MX")}</TableCell>
+                      <TableCell>{q.vigencia_dias != null ? `${q.vigencia_dias} días` : "—"}</TableCell>
+                      <TableCell className="max-w-[220px] text-xs text-muted-foreground truncate" title={q.comentarios ?? ""}>{q.comentarios ?? "—"}</TableCell>
                       <TableCell>
-                        {q.archivo_url && (canManage || q.supplier_id === profile?.id) && (
-                          <Button size="icon" variant="ghost" onClick={() => openArchivo(q.archivo_url!)}><FileText className="h-4 w-4" /></Button>
-                        )}
+                        {q.foto_url && canSeeFiles ? (
+                          <Button size="icon" variant="ghost" onClick={() => openArchivo(q.foto_url!)}><ImageIcon className="h-4 w-4" /></Button>
+                        ) : <span className="text-xs text-muted-foreground">—</span>}
                       </TableCell>
+                      <TableCell>
+                        {q.archivo_url && canSeeFiles ? (
+                          <Button size="icon" variant="ghost" onClick={() => openArchivo(q.archivo_url!)}><FileText className="h-4 w-4" /></Button>
+                        ) : <span className="text-xs text-muted-foreground">—</span>}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{new Date(q.created_at).toLocaleString("es-MX")}</TableCell>
                       {canManage && (
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
