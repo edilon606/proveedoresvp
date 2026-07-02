@@ -34,14 +34,48 @@ const badgeCls: Record<EstadoCita, string> = {
   cancelada: "bg-destructive/15 text-destructive border-destructive/40",
 };
 
+interface PendingScheduleRow {
+  quote_id: string; tender_id: string; supplier_id: string;
+  material_nombre: string; supplier_nombre: string;
+  aprobado_at: string | null;
+}
+
 function AppointmentsPage() {
   const { isAdmin, isCompras } = usePermissions();
   const canManage = isAdmin || isCompras;
+  const canSchedule = isCompras || isAdmin;
   const [rows, setRows] = useState<Appointment[] | null>(null);
   const [suppliers, setSuppliers] = useState<Record<string, SupplierLite>>({});
   const [editing, setEditing] = useState<Appointment | null>(null);
   const [f, setF] = useState({ fecha: "", hora: "", lugar: "", contacto: "", obs: "" });
   const [saving, setSaving] = useState(false);
+  const [pendingSchedule, setPendingSchedule] = useState<PendingScheduleRow[]>([]);
+  const [scheduling, setScheduling] = useState<PendingScheduleRow | null>(null);
+
+  const loadPendingSchedule = useCallback(async () => {
+    // Approved quotes that don't yet have an appointment
+    const { data: quotes, error } = await supabase
+      .from("tender_quotes")
+      .select("id, tender_id, supplier_id, aprobado_at, tender:tenders(producto), supplier:profiles!tender_quotes_supplier_id_fkey(nombre, apellido, empresa)")
+      .eq("aprobacion_estado", "aprobada")
+      .order("aprobado_at", { ascending: false });
+    if (error) return;
+    const list = (quotes ?? []) as Array<{
+      id: string; tender_id: string; supplier_id: string; aprobado_at: string | null;
+      tender: { producto: string } | null;
+      supplier: { nombre: string; apellido: string; empresa: string | null } | null;
+    }>;
+    if (list.length === 0) { setPendingSchedule([]); return; }
+    const qIds = list.map((q) => q.id);
+    const { data: appts } = await supabase.from("supplier_appointments").select("quote_id").in("quote_id", qIds);
+    const withAppt = new Set(((appts as { quote_id: string }[]) ?? []).map((a) => a.quote_id));
+    setPendingSchedule(list.filter((q) => !withAppt.has(q.id)).map((q) => ({
+      quote_id: q.id, tender_id: q.tender_id, supplier_id: q.supplier_id,
+      material_nombre: q.tender?.producto ?? "—",
+      supplier_nombre: q.supplier?.empresa || `${q.supplier?.nombre ?? ""} ${q.supplier?.apellido ?? ""}`.trim() || "—",
+      aprobado_at: q.aprobado_at,
+    })));
+  }, []);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("supplier_appointments").select("*").order("fecha").order("hora");
@@ -55,9 +89,11 @@ function AppointmentsPage() {
       ((sup as SupplierLite[]) ?? []).forEach((s) => { map[s.id] = s; });
       setSuppliers(map);
     }
-  }, []);
+    await loadPendingSchedule();
+  }, [loadPendingSchedule]);
 
   useEffect(() => { if (canManage) load(); }, [canManage, load]);
+
 
   const label = (id: string) => {
     const s = suppliers[id];
