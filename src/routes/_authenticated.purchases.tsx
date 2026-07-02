@@ -75,7 +75,7 @@ function PurchasesPage() {
   const [supplierId, setSupplierId] = useState("");
   const [cantidad, setCantidad] = useState("");
   const [unidad, setUnidad] = useState("");
-  const [precioTotal, setPrecioTotal] = useState("");
+  const [precioUnitario, setPrecioUnitario] = useState("");
   const [diasAbasto, setDiasAbasto] = useState("");
   const [observaciones, setObservaciones] = useState("");
   const [facturaFile, setFacturaFile] = useState<File | null>(null);
