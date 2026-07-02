@@ -100,14 +100,29 @@ function TendersPage() {
         created_by: profile.id,
       }).select("id").single();
       if (error) throw error;
+      const cleanReqs = reqs.map((r) => r.trim()).filter(Boolean);
+      if (cleanReqs.length > 0) {
+        const rows = cleanReqs.map((requisito, i) => ({ tender_id: data!.id, requisito, orden: i + 1 }));
+        const { error: rErr } = await supabase.from("tender_requirements").insert(rows);
+        if (rErr) throw rErr;
+      }
       await supabase.from("tender_history").insert({ tender_id: data!.id, evento: "creada", actor_id: profile.id });
       toast.success("Licitación creada");
       setOpen(false);
-      setMaterialId(""); setCategoryId(""); setCantidad(""); setUnidad(""); setFechaLimite(""); setComentarios("");
+      setMaterialId(""); setCategoryId(""); setCantidad(""); setUnidad(""); setFechaLimite(""); setComentarios(""); setReqs([]);
       await load();
     } catch (err) {
       toast.error(err instanceof z.ZodError ? err.errors[0].message : err instanceof Error ? err.message : "Error");
     } finally { setSaving(false); }
+  };
+
+  const deleteTender = async (tid: string) => {
+    setDeletingId(tid);
+    const { error } = await supabase.rpc("delete_tender", { _tender_id: tid });
+    setDeletingId(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Licitación eliminada");
+    setRows((prev) => prev?.filter((r) => r.id !== tid) ?? prev);
   };
 
   const filtered = rows?.filter((r) => filterEstado === "__all" || r.estado === filterEstado);
