@@ -92,12 +92,16 @@ function TenderDetailPage() {
   const [cumplimientos, setCumplimientos] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
 
+  const [notFound, setNotFound] = useState(false);
+
   const load = useCallback(async () => {
     const tR = await supabase.from("tenders").select("*").eq("id", id).maybeSingle();
     if (tR.error) { toast.error(tR.error.message); return; }
     const t = tR.data as Tender | null;
     setTender(t);
-    if (!t) return;
+    if (!t) { setNotFound(true); return; }
+    setNotFound(false);
+
 
     const [mR, cR, qR, rR] = await Promise.all([
       supabase.from("materials").select("nombre").eq("id", t.material_id).maybeSingle(),
@@ -391,7 +395,14 @@ function TenderDetailPage() {
     return s ? (s.empresa || `${s.nombre} ${s.apellido}`) : "—";
   };
 
+  if (notFound) return (
+    <div className="space-y-4">
+      <Link to="/tenders"><Button variant="ghost" size="sm"><ArrowLeft className="h-4 w-4 mr-1.5" /> Volver</Button></Link>
+      <Card><CardContent className="py-8 text-center text-muted-foreground">Esta licitación no existe o no tienes acceso a ella.</CardContent></Card>
+    </div>
+  );
   if (!tender) return <div className="text-muted-foreground">Cargando…</div>;
+
 
   const badgeFor = (e: Tender["estado"]) => {
     const cls = e === "abierta" ? "bg-success/15 text-success border-success/40"
