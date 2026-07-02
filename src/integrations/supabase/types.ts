@@ -568,6 +568,7 @@ export type Database = {
         Returns: undefined
       }
       close_tender: { Args: { _tender_id: string }; Returns: undefined }
+      delete_tender: { Args: { _tender_id: string }; Returns: undefined }
       get_my_profile: {
         Args: never
         Returns: {
