@@ -9,22 +9,32 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ShieldCheck, PauseCircle, PlayCircle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/suppliers/$id")({
   head: () => ({ meta: [{ title: "Proveedor — Compras" }] }),
   component: SupplierDetailPage,
 });
 
+type SupplierEstado = "pendiente" | "aprobado" | "licitante" | "rechazado" | "inactivo";
+
 interface SupplierRow {
   id: string; nombre: string; apellido: string; email: string; empresa: string | null;
-  rfc: string | null; telefono: string | null; estado: "pendiente" | "aprobado" | "rechazado";
+  rfc: string | null; telefono: string | null; estado: SupplierEstado;
   created_at: string;
 }
 
+const STATUS_LABEL: Record<string, string> = {
+  aprobado: "Proveedor Aprobado",
+  licitante: "Licitante",
+  inactivo: "Inactivo",
+  pendiente: "Pendiente",
+  rechazado: "Inactivo",
+};
+
 function SupplierDetailPage() {
   const { id } = Route.useParams();
-  const { canManageSuppliers } = usePermissions();
+  const { canManageSuppliers, isAdmin } = usePermissions();
   const [data, setData] = useState<SupplierRow | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -35,9 +45,10 @@ function SupplierDetailPage() {
   const [telefono, setTelefono] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
 
-  useEffect(() => {
-    if (!canManageSuppliers) return;
+  const reload = () => {
+    setLoading(true);
     supabase.rpc("list_suppliers").then(({ data: list, error }) => {
       if (error) { toast.error(error.message); setLoading(false); return; }
       const s = (list as SupplierRow[]).find((x) => x.id === id) ?? null;
@@ -48,6 +59,12 @@ function SupplierDetailPage() {
       }
       setLoading(false);
     });
+  };
+
+  useEffect(() => {
+    if (!canManageSuppliers) return;
+    reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, canManageSuppliers]);
 
   if (!canManageSuppliers) return <Navigate to="/dashboard" />;
@@ -78,17 +95,28 @@ function SupplierDetailPage() {
     }
   };
 
+  const runAction = async (rpc: "promote_supplier_to_approved" | "set_supplier_inactive" | "set_supplier_licitante", confirmMsg: string, successMsg: string) => {
+    if (!confirm(confirmMsg)) return;
+    setActionLoading(true);
+    const { error } = await supabase.rpc(rpc, { _supplier_id: id });
+    setActionLoading(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(successMsg);
+    reload();
+  };
+
   if (loading) return <div className="text-muted-foreground">Cargando…</div>;
   if (!data) return <div className="text-muted-foreground">Proveedor no encontrado.</div>;
 
   const statusBadge = () => {
     const map: Record<string, string> = {
       pendiente: "bg-warning/15 text-warning-foreground border-warning/40",
+      licitante: "bg-chart-5/15 text-chart-5 border-chart-5/40",
       aprobado: "bg-success/15 text-success border-success/40",
-      rechazado: "bg-destructive/15 text-destructive border-destructive/40",
+      rechazado: "bg-muted text-muted-foreground border-muted",
+      inactivo: "bg-muted text-muted-foreground border-muted",
     };
-    const labels: Record<string, string> = { aprobado: "Activo", pendiente: "Pendiente", rechazado: "Rechazado" };
-    return <Badge variant="outline" className={`capitalize ${map[data.estado]}`}>{labels[data.estado]}</Badge>;
+    return <Badge variant="outline" className={`capitalize ${map[data.estado]}`}>{STATUS_LABEL[data.estado] ?? data.estado}</Badge>;
   };
 
   return (
@@ -105,6 +133,55 @@ function SupplierDetailPage() {
         </div>
         {statusBadge()}
       </div>
+
+      {isAdmin && (
+        <Card>
+          <CardHeader><CardTitle>Acciones de administrador</CardTitle></CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {(data.estado === "licitante" || data.estado === "inactivo" || data.estado === "pendiente" || data.estado === "rechazado") && (
+              <Button
+                onClick={() => runAction(
+                  "promote_supplier_to_approved",
+                  `¿Convertir a ${data.empresa ?? data.email} en Proveedor Aprobado?`,
+                  "Proveedor promovido a Aprobado",
+                )}
+                disabled={actionLoading}
+              >
+                <ShieldCheck className="h-4 w-4 mr-1.5" /> Convertir en Proveedor Aprobado
+              </Button>
+            )}
+            {data.estado !== "inactivo" && (
+              <Button
+                variant="outline"
+                onClick={() => runAction(
+                  "set_supplier_inactive",
+                  `¿Marcar como Inactivo a ${data.empresa ?? data.email}? Ya no podrá ver licitaciones ni enviar cotizaciones.`,
+                  "Proveedor marcado como Inactivo",
+                )}
+                disabled={actionLoading}
+              >
+                <PauseCircle className="h-4 w-4 mr-1.5" /> Marcar Inactivo
+              </Button>
+            )}
+            {data.estado === "inactivo" && (
+              <Button
+                variant="outline"
+                onClick={() => runAction(
+                  "set_supplier_licitante",
+                  `¿Reactivar a ${data.empresa ?? data.email} como Licitante?`,
+                  "Proveedor reactivado como Licitante",
+                )}
+                disabled={actionLoading}
+              >
+                <PlayCircle className="h-4 w-4 mr-1.5" /> Reactivar como Licitante
+              </Button>
+            )}
+            <p className="w-full text-xs text-muted-foreground">
+              La promoción no crea un usuario nuevo: actualiza el mismo registro y conserva todo su historial de cotizaciones.
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader><CardTitle>Datos del proveedor</CardTitle></CardHeader>
@@ -123,3 +200,4 @@ function SupplierDetailPage() {
     </div>
   );
 }
+
