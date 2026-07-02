@@ -88,6 +88,8 @@ function TenderDetailPage() {
   const [vigencia, setVigencia] = useState("");
   const [coment, setComent] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [foto, setFoto] = useState<File | null>(null);
+  const [cumplimientos, setCumplimientos] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
