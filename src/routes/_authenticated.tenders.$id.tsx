@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Star, Award, X, FileText, Image as ImageIcon, Plus, Trash2, ListChecks, Save } from "lucide-react";
+import { ArrowLeft, Star, Award, X, FileText, Image as ImageIcon, Plus, Trash2, ListChecks, Save, Mail, Phone, Building2, User as UserIcon, Calendar, Maximize2 } from "lucide-react";
 import { REQ_TYPE_LABEL, type RequirementType } from "@/lib/tender-requirements";
 
 export const Route = createFileRoute("/_authenticated/tenders/$id")({
@@ -40,7 +40,7 @@ interface Quote {
   aprobacion_estado: "pendiente" | "aprobada" | "rechazada" | null;
   motivo_rechazo: string | null;
 }
-interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; }
+interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; email: string | null; telefono: string | null; estado: string | null; }
 interface HistoryRow { id: string; evento: string; created_at: string; payload: Record<string, unknown> | null; }
 interface Requirement {
   id: string; tender_id: string; orden: number;
@@ -121,7 +121,7 @@ function TenderDetailPage() {
 
     const supplierIds = Array.from(new Set(qs.map((q) => q.supplier_id)));
     if (supplierIds.length > 0) {
-      const { data: sup } = await supabase.from("profiles").select("id,nombre,apellido,empresa").in("id", supplierIds);
+      const { data: sup } = await supabase.from("profiles").select("id,nombre,apellido,empresa,email,telefono,estado").in("id", supplierIds);
       const map: Record<string, SupplierLite> = {};
       ((sup as SupplierLite[]) ?? []).forEach((s) => { map[s.id] = s; });
       setSuppliers(map);
@@ -685,6 +685,22 @@ function TenderDetailPage() {
         </CardContent>
       </Card>
 
+      {canManage && quotes.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Fichas detalladas de cotizaciones ({quotes.length})</CardTitle>
+            <p className="text-sm text-muted-foreground">Información completa del proveedor, propuesta y evidencias.</p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {quotes.map((q) => (
+              <QuoteFicha key={q.id} q={q} supplier={suppliers[q.supplier_id]} />
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+
+
       {canManage && history.length > 0 && (
         <Card>
           <CardHeader><CardTitle>Historial</CardTitle></CardHeader>
@@ -760,6 +776,125 @@ function AdminReqRow({ req, onSave, onDelete }: {
         <Button size="sm" variant="ghost" onClick={() => onDelete(req)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
         <Button size="sm" onClick={save} disabled={!dirty || saving}><Save className="h-4 w-4 mr-1.5" /> {saving ? "Guardando…" : "Guardar"}</Button>
       </div>
+    </div>
+  );
+}
+
+function QuoteFicha({ q, supplier }: { q: Quote; supplier: SupplierLite | undefined }) {
+  const [fotoUrl, setFotoUrl] = useState<string | null>(null);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(false);
+
+  useEffect(() => {
+    let cancel = false;
+    (async () => {
+      if (q.foto_url) {
+        const { data } = await supabase.storage.from("cotizaciones").createSignedUrl(q.foto_url, 3600);
+        if (!cancel) setFotoUrl(data?.signedUrl ?? null);
+      }
+      if (q.archivo_url) {
+        const { data } = await supabase.storage.from("cotizaciones").createSignedUrl(q.archivo_url, 3600);
+        if (!cancel) setPdfUrl(data?.signedUrl ?? null);
+      }
+    })();
+    return () => { cancel = true; };
+  }, [q.foto_url, q.archivo_url]);
+
+  const empresa = supplier?.empresa ?? "—";
+  const nombre = supplier?.nombre ?? "—";
+  const apellido = supplier?.apellido ?? "";
+  const email = supplier?.email ?? null;
+  const tel = supplier?.telefono ?? null;
+  const estado = supplier?.estado ?? null;
+  const estadoLabel = estado === "aprobado" ? "Proveedor Aprobado" : estado === "licitante" ? "Licitante" : (estado ?? "—");
+  const estadoCls = estado === "aprobado"
+    ? "bg-success/15 text-success border-success/40"
+    : estado === "licitante"
+    ? "bg-warning/15 text-warning-foreground border-warning/40"
+    : "";
+
+  return (
+    <div className="border rounded-lg p-4 space-y-4 bg-card">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Building2 className="h-4 w-4 text-muted-foreground" />
+            <span className="text-lg font-semibold">{empresa}</span>
+            <Badge variant="outline" className={estadoCls}>{estadoLabel}</Badge>
+          </div>
+          <div className="text-sm text-muted-foreground flex items-center gap-1.5 mt-1">
+            <UserIcon className="h-3.5 w-3.5" /> {nombre} {apellido}
+          </div>
+        </div>
+        <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+          <Calendar className="h-3.5 w-3.5" /> Enviada: {new Date(q.created_at).toLocaleString("es-MX")}
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+        <div><div className="text-xs text-muted-foreground">Precio unitario</div><div className="font-medium">{money(q.precio_unitario)}</div></div>
+        <div><div className="text-xs text-muted-foreground">Precio total</div><div className="font-medium">{money(q.precio_total)}</div></div>
+        <div><div className="text-xs text-muted-foreground">Tiempo de entrega</div><div className="font-medium">{q.tiempo_entrega_dias} días</div></div>
+        <div><div className="text-xs text-muted-foreground">Vigencia</div><div className="font-medium">{q.vigencia_dias != null ? `${q.vigencia_dias} días` : "—"}</div></div>
+      </div>
+
+      <div>
+        <div className="text-xs text-muted-foreground mb-1">Comentarios del proveedor</div>
+        <div className="text-sm whitespace-pre-wrap border rounded-md p-3 bg-muted/20 min-h-[2.5rem]">
+          {q.comentarios?.trim() ? q.comentarios : <span className="text-muted-foreground italic">Sin comentarios.</span>}
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <div className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Fotografía</div>
+          {q.foto_url ? (
+            fotoUrl ? (
+              <div className="relative group">
+                <img src={fotoUrl} alt="Fotografía del producto" className="w-full max-h-64 object-contain rounded-md border bg-muted/20" />
+                <Button size="sm" variant="secondary" className="absolute top-2 right-2 opacity-90" onClick={() => setZoom(true)}>
+                  <Maximize2 className="h-3.5 w-3.5 mr-1" /> Ampliar
+                </Button>
+              </div>
+            ) : <div className="text-xs text-muted-foreground">Cargando vista previa…</div>
+          ) : (
+            <div className="text-sm text-muted-foreground border border-dashed rounded-md p-4 text-center">El proveedor no adjuntó este documento.</div>
+          )}
+        </div>
+        <div className="space-y-2">
+          <div className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Documento PDF</div>
+          {q.archivo_url ? (
+            <Button variant="outline" onClick={() => pdfUrl && window.open(pdfUrl, "_blank")} disabled={!pdfUrl}>
+              <FileText className="h-4 w-4 mr-1.5" /> {pdfUrl ? "Ver PDF" : "Cargando…"}
+            </Button>
+          ) : (
+            <div className="text-sm text-muted-foreground border border-dashed rounded-md p-4 text-center">El proveedor no adjuntó este documento.</div>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t pt-3">
+        <div className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-2">Datos de contacto</div>
+        <div className="grid sm:grid-cols-2 gap-2 text-sm">
+          <div className="flex items-center gap-2"><Building2 className="h-4 w-4 text-muted-foreground" /> <span>{empresa}</span></div>
+          <div className="flex items-center gap-2"><UserIcon className="h-4 w-4 text-muted-foreground" /> <span>{nombre} {apellido}</span></div>
+          <div className="flex items-center gap-2">
+            <Phone className="h-4 w-4 text-muted-foreground" />
+            {tel ? <a href={`tel:${tel}`} className="text-primary hover:underline">{tel}</a> : <span className="text-muted-foreground">—</span>}
+          </div>
+          <div className="flex items-center gap-2">
+            <Mail className="h-4 w-4 text-muted-foreground" />
+            {email ? <a href={`mailto:${email}`} className="text-primary hover:underline break-all">{email}</a> : <span className="text-muted-foreground">—</span>}
+          </div>
+        </div>
+      </div>
+
+      {zoom && fotoUrl && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={() => setZoom(false)}>
+          <img src={fotoUrl} alt="Fotografía ampliada" className="max-h-full max-w-full object-contain" />
+          <Button size="sm" variant="secondary" className="absolute top-4 right-4" onClick={() => setZoom(false)}><X className="h-4 w-4" /></Button>
+        </div>
+      )}
     </div>
   );
 }
