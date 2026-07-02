@@ -240,9 +240,28 @@ function TendersPage() {
                     <TableCell className="hidden sm:table-cell">{t.fecha_limite}</TableCell>
                     <TableCell>{badgeFor(t.estado)}</TableCell>
                     <TableCell className="text-right">
-                      <Link to="/tenders/$id" params={{ id: t.id }}>
-                        <Button size="sm" variant="ghost"><Eye className="h-4 w-4 mr-1.5" /> Ver</Button>
-                      </Link>
+                      <div className="flex justify-end gap-1">
+                        <Link to="/tenders/$id" params={{ id: t.id }}>
+                          <Button size="sm" variant="ghost"><Eye className="h-4 w-4 mr-1.5" /> Ver</Button>
+                        </Link>
+                        {isAdmin && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button size="sm" variant="ghost" disabled={deletingId === t.id}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>¿Estás seguro de eliminar esta licitación?</AlertDialogTitle>
+                                <AlertDialogDescription>Se eliminarán también todas las cotizaciones y requisitos asociados. Esta acción no se puede deshacer.</AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => deleteTender(t.id)}>Eliminar</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
