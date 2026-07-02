@@ -363,9 +363,15 @@ function TenderDetailPage() {
   };
 
   const toggleRecommended = async (q: Quote) => {
-    const { error } = await supabase.rpc("mark_quote_recommended", { _quote_id: q.id, _recomendado: !q.recomendado });
+    if (q.recomendado && q.aprobacion_estado === "pendiente") {
+      toast.info("Ya está enviada al Administrador para aprobación");
+      return;
+    }
+    const comentarios = window.prompt("Comentarios para el Administrador (opcional):", q.comentarios_recomendacion ?? "") ?? undefined;
+    if (comentarios === undefined) return;
+    const { error } = await supabase.rpc("recommend_quote", { _quote_id: q.id, _comentarios: comentarios });
     if (error) { toast.error(error.message); return; }
-    toast.success(!q.recomendado ? "Marcada como recomendada" : "Recomendación retirada");
+    toast.success("Recomendación enviada al Administrador");
     await load();
   };
 
