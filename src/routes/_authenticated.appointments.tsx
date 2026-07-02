@@ -277,7 +277,7 @@ function AppointmentsPage() {
                     <TableHead>Hora</TableHead>
                     <TableHead>Proveedor</TableHead>
                     <TableHead>Lugar</TableHead>
-                    <TableHead>Contacto</TableHead>
+                    <TableHead>Contacto del proveedor</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
                   </TableRow>
@@ -286,12 +286,27 @@ function AppointmentsPage() {
                   {list.map((a) => {
                     const sup = suppliers[a.supplier_id];
                     const isLic = sup?.estado === "licitante";
+                    const nombre = sup ? `${sup.nombre} ${sup.apellido}`.trim() : "";
                     return (
                       <TableRow key={a.id}>
-                        <TableCell className="font-medium"><Clock className="h-3.5 w-3.5 inline mr-1" />{a.hora.slice(0, 5)}</TableCell>
-                        <TableCell>{label(a.supplier_id)}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{a.lugar ?? "—"}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{a.contacto ?? "—"}</TableCell>
+                        <TableCell className="font-medium align-top"><Clock className="h-3.5 w-3.5 inline mr-1" />{a.hora.slice(0, 5)}</TableCell>
+                        <TableCell className="align-top">
+                          <div className="space-y-0.5">
+                            <div className="font-medium">{sup?.empresa || nombre || "—"}</div>
+                            {sup?.empresa && nombre && <div className="text-xs text-muted-foreground">{nombre}</div>}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground align-top">{a.lugar ?? "—"}</TableCell>
+                        <TableCell className="text-sm align-top">
+                          <div className="space-y-0.5">
+                            {sup?.telefono
+                              ? <div className="text-muted-foreground">📞 <a href={`tel:${sup.telefono}`} className="hover:underline">{sup.telefono}</a></div>
+                              : <div className="text-muted-foreground">📞 —</div>}
+                            {sup?.email
+                              ? <div className="text-muted-foreground">✉️ <a href={`mailto:${sup.email}`} className="hover:underline">{sup.email}</a></div>
+                              : <div className="text-muted-foreground">✉️ —</div>}
+                          </div>
+                        </TableCell>
                         <TableCell><Badge variant="outline" className={badgeCls[a.estado]}>{a.estado}</Badge></TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1 flex-wrap">
