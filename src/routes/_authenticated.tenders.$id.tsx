@@ -54,6 +54,9 @@ function TenderDetailPage() {
   const [suppliers, setSuppliers] = useState<Record<string, SupplierLite>>({});
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [myQuote, setMyQuote] = useState<Quote | null>(null);
+  const [requirements, setRequirements] = useState<Requirement[]>([]);
+  const [newReq, setNewReq] = useState("");
+  const [savingReq, setSavingReq] = useState(false);
 
   // supplier form
   const [precioUnit, setPrecioUnit] = useState("");
@@ -61,6 +64,7 @@ function TenderDetailPage() {
   const [tiempo, setTiempo] = useState("");
   const [vigencia, setVigencia] = useState("");
   const [coment, setComent] = useState("");
+  const [cumple, setCumple] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
