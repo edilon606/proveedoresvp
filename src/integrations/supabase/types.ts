@@ -377,6 +377,7 @@ export type Database = {
           comentarios: string | null
           created_at: string
           cumple_requisitos: boolean
+          foto_url: string | null
           id: string
           precio_total: number
           precio_unitario: number
@@ -394,6 +395,7 @@ export type Database = {
           comentarios?: string | null
           created_at?: string
           cumple_requisitos?: boolean
+          foto_url?: string | null
           id?: string
           precio_total: number
           precio_unitario: number
@@ -411,6 +413,7 @@ export type Database = {
           comentarios?: string | null
           created_at?: string
           cumple_requisitos?: boolean
+          foto_url?: string | null
           id?: string
           precio_total?: number
           precio_unitario?: number
