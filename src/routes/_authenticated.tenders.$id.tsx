@@ -189,14 +189,17 @@ function TenderDetailPage() {
   };
 
   const saveRequirement = async (r: Requirement, patch: Partial<Requirement> & { opcionesText?: string }) => {
-    const update: Record<string, unknown> = {};
-    if (patch.nombre !== undefined) { update.nombre = patch.nombre; update.requisito = patch.nombre; }
-    if (patch.tipo !== undefined) update.tipo = patch.tipo;
-    if (patch.valor_esperado !== undefined) update.valor_esperado = patch.valor_esperado || null;
-    if (patch.obligatorio !== undefined) update.obligatorio = patch.obligatorio;
-    if (patch.opcionesText !== undefined) {
-      update.opciones = patch.opcionesText.split(/\r?\n|,/).map((x) => x.trim()).filter(Boolean);
-    } else if (patch.opciones !== undefined) update.opciones = patch.opciones;
+    const opciones = patch.opcionesText !== undefined
+      ? patch.opcionesText.split(/\r?\n|,/).map((x) => x.trim()).filter(Boolean)
+      : (patch.opciones ?? r.opciones ?? null);
+    const update = {
+      nombre: patch.nombre ?? r.nombre ?? "",
+      requisito: patch.nombre ?? r.nombre ?? r.requisito ?? "",
+      tipo: patch.tipo ?? r.tipo,
+      valor_esperado: (patch.valor_esperado ?? r.valor_esperado) || null,
+      obligatorio: patch.obligatorio ?? r.obligatorio,
+      opciones,
+    };
     const { error } = await supabase.from("tender_requirements").update(update).eq("id", r.id);
     if (error) { toast.error(error.message); return; }
     await load();
