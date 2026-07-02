@@ -185,6 +185,24 @@ function TendersPage() {
                   </div>
                   <div className="space-y-1.5"><Label>Fecha límite</Label><Input type="date" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={3} value={comentarios} onChange={(e) => setComentarios(e.target.value)} /></div>
+                  <div className="space-y-1.5 border-t pt-3">
+                    <div className="flex items-center justify-between">
+                      <Label>Requisitos ({reqs.length})</Label>
+                      <Button type="button" size="sm" variant="outline" onClick={() => setReqs((p) => [...p, ""])}>
+                        <Plus className="h-4 w-4 mr-1.5" /> Agregar requisito
+                      </Button>
+                    </div>
+                    {reqs.length === 0 && <p className="text-xs text-muted-foreground">Opcional. Añade tantos como necesites (espesor, largo, certificados, etc.).</p>}
+                    {reqs.map((r, i) => (
+                      <div key={i} className="flex gap-1.5 items-center">
+                        <span className="text-xs text-muted-foreground w-5 text-right">{i + 1}.</span>
+                        <Input placeholder="Ej. Espesor 23 micras" value={r} onChange={(e) => setReqs((p) => p.map((x, j) => j === i ? e.target.value : x))} />
+                        <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => setReqs((p) => { const n = [...p]; [n[i-1], n[i]] = [n[i], n[i-1]]; return n; })}><ArrowUp className="h-4 w-4" /></Button>
+                        <Button type="button" variant="ghost" size="icon" disabled={i === reqs.length - 1} onClick={() => setReqs((p) => { const n = [...p]; [n[i+1], n[i]] = [n[i], n[i+1]]; return n; })}><ArrowDown className="h-4 w-4" /></Button>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => setReqs((p) => p.filter((_, j) => j !== i))}><X className="h-4 w-4 text-destructive" /></Button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
