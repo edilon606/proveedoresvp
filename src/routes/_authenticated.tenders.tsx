@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Eye, Gavel } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Plus, Eye, Gavel, Trash2, X, ArrowUp, ArrowDown } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/tenders")({
   head: () => ({ meta: [{ title: "Licitaciones" }] }),
@@ -49,7 +50,9 @@ function TendersPage() {
   const [unidad, setUnidad] = useState("");
   const [fechaLimite, setFechaLimite] = useState("");
   const [comentarios, setComentarios] = useState("");
+  const [reqs, setReqs] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [tR, mR, cR, uR] = await Promise.all([
@@ -97,14 +100,29 @@ function TendersPage() {
         created_by: profile.id,
       }).select("id").single();
       if (error) throw error;
+      const cleanReqs = reqs.map((r) => r.trim()).filter(Boolean);
+      if (cleanReqs.length > 0) {
+        const rows = cleanReqs.map((requisito, i) => ({ tender_id: data!.id, requisito, orden: i + 1 }));
+        const { error: rErr } = await supabase.from("tender_requirements").insert(rows);
+        if (rErr) throw rErr;
+      }
       await supabase.from("tender_history").insert({ tender_id: data!.id, evento: "creada", actor_id: profile.id });
       toast.success("Licitación creada");
       setOpen(false);
-      setMaterialId(""); setCategoryId(""); setCantidad(""); setUnidad(""); setFechaLimite(""); setComentarios("");
+      setMaterialId(""); setCategoryId(""); setCantidad(""); setUnidad(""); setFechaLimite(""); setComentarios(""); setReqs([]);
       await load();
     } catch (err) {
       toast.error(err instanceof z.ZodError ? err.errors[0].message : err instanceof Error ? err.message : "Error");
     } finally { setSaving(false); }
+  };
+
+  const deleteTender = async (tid: string) => {
+    setDeletingId(tid);
+    const { error } = await supabase.rpc("delete_tender", { _tender_id: tid });
+    setDeletingId(null);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Licitación eliminada");
+    setRows((prev) => prev?.filter((r) => r.id !== tid) ?? prev);
   };
 
   const filtered = rows?.filter((r) => filterEstado === "__all" || r.estado === filterEstado);
@@ -167,6 +185,24 @@ function TendersPage() {
                   </div>
                   <div className="space-y-1.5"><Label>Fecha límite</Label><Input type="date" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={3} value={comentarios} onChange={(e) => setComentarios(e.target.value)} /></div>
+                  <div className="space-y-1.5 border-t pt-3">
+                    <div className="flex items-center justify-between">
+                      <Label>Requisitos ({reqs.length})</Label>
+                      <Button type="button" size="sm" variant="outline" onClick={() => setReqs((p) => [...p, ""])}>
+                        <Plus className="h-4 w-4 mr-1.5" /> Agregar requisito
+                      </Button>
+                    </div>
+                    {reqs.length === 0 && <p className="text-xs text-muted-foreground">Opcional. Añade tantos como necesites (espesor, largo, certificados, etc.).</p>}
+                    {reqs.map((r, i) => (
+                      <div key={i} className="flex gap-1.5 items-center">
+                        <span className="text-xs text-muted-foreground w-5 text-right">{i + 1}.</span>
+                        <Input placeholder="Ej. Espesor 23 micras" value={r} onChange={(e) => setReqs((p) => p.map((x, j) => j === i ? e.target.value : x))} />
+                        <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => setReqs((p) => { const n = [...p]; [n[i-1], n[i]] = [n[i], n[i-1]]; return n; })}><ArrowUp className="h-4 w-4" /></Button>
+                        <Button type="button" variant="ghost" size="icon" disabled={i === reqs.length - 1} onClick={() => setReqs((p) => { const n = [...p]; [n[i+1], n[i]] = [n[i], n[i+1]]; return n; })}><ArrowDown className="h-4 w-4" /></Button>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => setReqs((p) => p.filter((_, j) => j !== i))}><X className="h-4 w-4 text-destructive" /></Button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
@@ -204,9 +240,28 @@ function TendersPage() {
                     <TableCell className="hidden sm:table-cell">{t.fecha_limite}</TableCell>
                     <TableCell>{badgeFor(t.estado)}</TableCell>
                     <TableCell className="text-right">
-                      <Link to="/tenders/$id" params={{ id: t.id }}>
-                        <Button size="sm" variant="ghost"><Eye className="h-4 w-4 mr-1.5" /> Ver</Button>
-                      </Link>
+                      <div className="flex justify-end gap-1">
+                        <Link to="/tenders/$id" params={{ id: t.id }}>
+                          <Button size="sm" variant="ghost"><Eye className="h-4 w-4 mr-1.5" /> Ver</Button>
+                        </Link>
+                        {isAdmin && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button size="sm" variant="ghost" disabled={deletingId === t.id}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>¿Estás seguro de eliminar esta licitación?</AlertDialogTitle>
+                                <AlertDialogDescription>Se eliminarán también todas las cotizaciones y requisitos asociados. Esta acción no se puede deshacer.</AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => deleteTender(t.id)}>Eliminar</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
