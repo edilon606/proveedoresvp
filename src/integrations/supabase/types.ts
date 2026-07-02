@@ -322,6 +322,7 @@ export type Database = {
           archivo_url: string | null
           comentarios: string | null
           created_at: string
+          cumple_requisitos: boolean
           id: string
           precio_total: number
           precio_unitario: number
@@ -338,6 +339,7 @@ export type Database = {
           archivo_url?: string | null
           comentarios?: string | null
           created_at?: string
+          cumple_requisitos?: boolean
           id?: string
           precio_total: number
           precio_unitario: number
@@ -354,6 +356,7 @@ export type Database = {
           archivo_url?: string | null
           comentarios?: string | null
           created_at?: string
+          cumple_requisitos?: boolean
           id?: string
           precio_total?: number
           precio_unitario?: number
@@ -383,6 +386,41 @@ export type Database = {
           },
           {
             foreignKeyName: "tender_quotes_tender_id_fkey"
+            columns: ["tender_id"]
+            isOneToOne: false
+            referencedRelation: "tenders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tender_requirements: {
+        Row: {
+          created_at: string
+          id: string
+          orden: number
+          requisito: string
+          tender_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          orden?: number
+          requisito: string
+          tender_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          orden?: number
+          requisito?: string
+          tender_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tender_requirements_tender_id_fkey"
             columns: ["tender_id"]
             isOneToOne: false
             referencedRelation: "tenders"
