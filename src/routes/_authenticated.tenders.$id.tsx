@@ -263,6 +263,37 @@ function TenderDetailPage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="flex items-center gap-2"><ListChecks className="h-5 w-5" /> Requisitos ({requirements.length})</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {requirements.length === 0 && (
+            <p className="text-sm text-muted-foreground">{canManage ? "Aún no hay requisitos. Agrega los que necesites." : "Sin requisitos específicos."}</p>
+          )}
+          <ul className="space-y-2">
+            {requirements.map((r) => (
+              <li key={r.id} className="flex items-start gap-2">
+                {canManage ? (
+                  <>
+                    <Input defaultValue={r.requisito} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== r.requisito) updateRequirement(r, v); }} />
+                    <Button variant="ghost" size="icon" onClick={() => deleteRequirement(r)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </>
+                ) : (
+                  <div className="flex items-start gap-2 text-sm"><span className="text-muted-foreground mt-0.5">•</span><span>{r.requisito}</span></div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {canManage && (
+            <div className="flex gap-2 pt-2">
+              <Input placeholder="Ej. Espesor 23 micras" value={newReq} onChange={(e) => setNewReq(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addRequirement(); } }} />
+              <Button onClick={addRequirement} disabled={savingReq}><Plus className="h-4 w-4 mr-1.5" /> Agregar</Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {isProveedor && (
         <Card>
           <CardHeader>
