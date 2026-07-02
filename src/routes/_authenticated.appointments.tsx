@@ -225,10 +225,20 @@ function AppointmentsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pendingSchedule.map((r) => (
+                  {pendingSchedule.map((r) => {
+                    const sup = suppliers[r.supplier_id];
+                    const nombre = sup ? `${sup.nombre} ${sup.apellido}`.trim() : "";
+                    return (
                     <TableRow key={r.quote_id}>
                       <TableCell className="font-medium">{r.material_nombre}</TableCell>
-                      <TableCell>{r.supplier_nombre}</TableCell>
+                      <TableCell>
+                        <div className="space-y-0.5">
+                          <div className="font-medium">{sup?.empresa || nombre || "—"}</div>
+                          {sup?.empresa && nombre && <div className="text-xs text-muted-foreground">{nombre}</div>}
+                          {sup?.telefono && <div className="text-xs text-muted-foreground">📞 <a href={`tel:${sup.telefono}`} className="hover:underline">{sup.telefono}</a></div>}
+                          {sup?.email && <div className="text-xs text-muted-foreground">✉️ <a href={`mailto:${sup.email}`} className="hover:underline">{sup.email}</a></div>}
+                        </div>
+                      </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {r.aprobado_at ? new Date(r.aprobado_at).toLocaleDateString("es-MX") : "—"}
                       </TableCell>
@@ -243,7 +253,8 @@ function AppointmentsPage() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))}
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>
