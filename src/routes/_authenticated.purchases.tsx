@@ -325,9 +325,9 @@ function PurchasesPage() {
               </div>
               <div className="space-y-1.5 sm:col-span-2"><Label>Observaciones</Label><Textarea rows={2} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></div>
 
-              {(precioUnitarioPreview || costoDiaPreview) && (
+              {(totalPreview || costoDiaPreview) && (
                 <div className="sm:col-span-2 rounded-md border bg-muted/40 p-3 text-sm grid grid-cols-2 gap-2">
-                  <div><span className="text-muted-foreground">Precio unitario: </span><span className="font-medium">{money(precioUnitarioPreview)}</span></div>
+                  <div><span className="text-muted-foreground">Total: </span><span className="font-semibold">{money(totalPreview)} MXN</span></div>
                   <div><span className="text-muted-foreground">Costo por día: </span><span className="font-medium">{money(costoDiaPreview)}</span></div>
                 </div>
               )}
