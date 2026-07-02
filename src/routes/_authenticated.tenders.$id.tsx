@@ -36,6 +36,9 @@ interface Quote {
   foto_url: string | null;
   cumple_requisitos: boolean;
   recomendado: boolean; created_at: string;
+  comentarios_recomendacion: string | null;
+  aprobacion_estado: "pendiente" | "aprobada" | "rechazada" | null;
+  motivo_rechazo: string | null;
 }
 interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; }
 interface HistoryRow { id: string; evento: string; created_at: string; payload: Record<string, unknown> | null; }
