@@ -28,6 +28,7 @@ interface Tender {
 interface Quote {
   id: string; tender_id: string; supplier_id: string;
   precio_unitario: number; precio_total: number; tiempo_entrega_dias: number;
+  vigencia_dias: number | null;
   comentarios: string | null; archivo_url: string | null;
   recomendado: boolean; created_at: string;
 }
@@ -40,7 +41,7 @@ const money = (n: number | null | undefined) =>
 function TenderDetailPage() {
   const { id } = useParams({ from: "/_authenticated/tenders/$id" });
   const { profile } = useAuth();
-  const { isAdmin, isCompras, isProveedor } = usePermissions();
+  const { isAdmin, isCompras, isProveedor, canSubmitQuotes, estado } = usePermissions();
   const canManage = isAdmin || isCompras;
 
   const [tender, setTender] = useState<Tender | null>(null);
@@ -55,6 +56,7 @@ function TenderDetailPage() {
   const [precioUnit, setPrecioUnit] = useState("");
   const [precioTotal, setPrecioTotal] = useState("");
   const [tiempo, setTiempo] = useState("");
+  const [vigencia, setVigencia] = useState("");
   const [coment, setComent] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -100,6 +102,7 @@ function TenderDetailPage() {
       setPrecioUnit(String(myQuote.precio_unitario));
       setPrecioTotal(String(myQuote.precio_total));
       setTiempo(String(myQuote.tiempo_entrega_dias));
+      setVigencia(myQuote.vigencia_dias != null ? String(myQuote.vigencia_dias) : "");
       setComent(myQuote.comentarios ?? "");
     }
   }, [myQuote]);
@@ -111,7 +114,8 @@ function TenderDetailPage() {
         precioUnit: z.coerce.number().positive("Precio unitario debe ser > 0"),
         precioTotal: z.coerce.number().positive("Precio total debe ser > 0"),
         tiempo: z.coerce.number().int().nonnegative("Tiempo de entrega inválido"),
-      }).parse({ precioUnit, precioTotal, tiempo });
+        vigencia: z.coerce.number().int().positive("Vigencia (días) debe ser > 0"),
+      }).parse({ precioUnit, precioTotal, tiempo, vigencia });
       setSaving(true);
 
       let archivo_url: string | null = myQuote?.archivo_url ?? null;
