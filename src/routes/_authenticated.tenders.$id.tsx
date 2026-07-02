@@ -545,24 +545,41 @@ function TenderDetailPage() {
               <div className="space-y-1.5"><Label>Vigencia de la cotización (días)</Label><Input type="number" min="1" value={vigencia} onChange={(e) => setVigencia(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
             </div>
             <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={2} value={coment} onChange={(e) => setComent(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
-            <div className="space-y-1.5">
-              <Label>Archivo PDF general (opcional)</Label>
-              <Input type="file" accept=".pdf,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={!isOpen || !canSubmitQuotes} />
-              {myQuote?.archivo_url && !file && (
-                <button type="button" onClick={() => openArchivo(myQuote.archivo_url!)} className="text-xs text-primary underline">Ver archivo actual</button>
-              )}
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Fotografía del producto (JPG, PNG, WEBP)</Label>
+                <Input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} disabled={!isOpen || !canSubmitQuotes} />
+                {myQuote?.foto_url && !foto && (
+                  <button type="button" onClick={() => openArchivo(myQuote.foto_url!)} className="text-xs text-primary underline">Ver fotografía actual</button>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label>Archivo PDF (ficha técnica, catálogo, certificados)</Label>
+                <Input type="file" accept=".pdf,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={!isOpen || !canSubmitQuotes} />
+                {myQuote?.archivo_url && !file && (
+                  <button type="button" onClick={() => openArchivo(myQuote.archivo_url!)} className="text-xs text-primary underline">Ver PDF actual</button>
+                )}
+              </div>
             </div>
 
             {requirements.length > 0 && (
               <div className="border-t pt-3 space-y-3">
                 <div className="text-sm font-medium">Requisitos de la licitación</div>
                 {requirements.map((req) => (
-                  <div key={req.id} className="space-y-1.5">
+                  <div key={req.id} className="space-y-1.5 border rounded-md p-3 bg-muted/20">
                     <Label className="flex items-center gap-2">
-                      <span>{reqLabel(req)}{req.obligatorio && <span className="text-destructive"> *</span>}</span>
+                      <span className="font-medium">{reqLabel(req)}{req.obligatorio && <span className="text-destructive"> *</span>}</span>
                       <span className="text-xs text-muted-foreground">({REQ_TYPE_LABEL[req.tipo]}{req.valor_esperado ? ` · esperado: ${req.valor_esperado}` : ""})</span>
                     </Label>
                     {renderReqInput(req)}
+                    <label className="flex items-center gap-2 pt-1 text-sm cursor-pointer">
+                      <Checkbox
+                        checked={!!cumplimientos[req.id]}
+                        onCheckedChange={(v) => setCumplimientos((p) => ({ ...p, [req.id]: !!v }))}
+                        disabled={!isOpen || !canSubmitQuotes}
+                      />
+                      <span>Cumplo con este requisito.</span>
+                    </label>
                   </div>
                 ))}
               </div>
