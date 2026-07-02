@@ -31,10 +31,12 @@ interface Quote {
   precio_unitario: number; precio_total: number; tiempo_entrega_dias: number;
   vigencia_dias: number | null;
   comentarios: string | null; archivo_url: string | null;
+  cumple_requisitos: boolean;
   recomendado: boolean; created_at: string;
 }
 interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; }
 interface HistoryRow { id: string; evento: string; created_at: string; payload: Record<string, unknown> | null; }
+interface Requirement { id: string; tender_id: string; requisito: string; orden: number; }
 
 const money = (n: number | null | undefined) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(n ?? 0));
