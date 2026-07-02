@@ -779,3 +779,122 @@ function AdminReqRow({ req, onSave, onDelete }: {
     </div>
   );
 }
+
+function QuoteFicha({ q, supplier }: { q: Quote; supplier: SupplierLite | undefined }) {
+  const [fotoUrl, setFotoUrl] = useState<string | null>(null);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(false);
+
+  useEffect(() => {
+    let cancel = false;
+    (async () => {
+      if (q.foto_url) {
+        const { data } = await supabase.storage.from("cotizaciones").createSignedUrl(q.foto_url, 3600);
+        if (!cancel) setFotoUrl(data?.signedUrl ?? null);
+      }
+      if (q.archivo_url) {
+        const { data } = await supabase.storage.from("cotizaciones").createSignedUrl(q.archivo_url, 3600);
+        if (!cancel) setPdfUrl(data?.signedUrl ?? null);
+      }
+    })();
+    return () => { cancel = true; };
+  }, [q.foto_url, q.archivo_url]);
+
+  const empresa = supplier?.empresa ?? "—";
+  const nombre = supplier?.nombre ?? "—";
+  const apellido = supplier?.apellido ?? "";
+  const email = supplier?.email ?? null;
+  const tel = supplier?.telefono ?? null;
+  const estado = supplier?.estado ?? null;
+  const estadoLabel = estado === "aprobado" ? "Proveedor Aprobado" : estado === "licitante" ? "Licitante" : (estado ?? "—");
+  const estadoCls = estado === "aprobado"
+    ? "bg-success/15 text-success border-success/40"
+    : estado === "licitante"
+    ? "bg-warning/15 text-warning-foreground border-warning/40"
+    : "";
+
+  return (
+    <div className="border rounded-lg p-4 space-y-4 bg-card">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Building2 className="h-4 w-4 text-muted-foreground" />
+            <span className="text-lg font-semibold">{empresa}</span>
+            <Badge variant="outline" className={estadoCls}>{estadoLabel}</Badge>
+          </div>
+          <div className="text-sm text-muted-foreground flex items-center gap-1.5 mt-1">
+            <UserIcon className="h-3.5 w-3.5" /> {nombre} {apellido}
+          </div>
+        </div>
+        <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+          <Calendar className="h-3.5 w-3.5" /> Enviada: {new Date(q.created_at).toLocaleString("es-MX")}
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+        <div><div className="text-xs text-muted-foreground">Precio unitario</div><div className="font-medium">{money(q.precio_unitario)}</div></div>
+        <div><div className="text-xs text-muted-foreground">Precio total</div><div className="font-medium">{money(q.precio_total)}</div></div>
+        <div><div className="text-xs text-muted-foreground">Tiempo de entrega</div><div className="font-medium">{q.tiempo_entrega_dias} días</div></div>
+        <div><div className="text-xs text-muted-foreground">Vigencia</div><div className="font-medium">{q.vigencia_dias != null ? `${q.vigencia_dias} días` : "—"}</div></div>
+      </div>
+
+      <div>
+        <div className="text-xs text-muted-foreground mb-1">Comentarios del proveedor</div>
+        <div className="text-sm whitespace-pre-wrap border rounded-md p-3 bg-muted/20 min-h-[2.5rem]">
+          {q.comentarios?.trim() ? q.comentarios : <span className="text-muted-foreground italic">Sin comentarios.</span>}
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <div className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Fotografía</div>
+          {q.foto_url ? (
+            fotoUrl ? (
+              <div className="relative group">
+                <img src={fotoUrl} alt="Fotografía del producto" className="w-full max-h-64 object-contain rounded-md border bg-muted/20" />
+                <Button size="sm" variant="secondary" className="absolute top-2 right-2 opacity-90" onClick={() => setZoom(true)}>
+                  <Maximize2 className="h-3.5 w-3.5 mr-1" /> Ampliar
+                </Button>
+              </div>
+            ) : <div className="text-xs text-muted-foreground">Cargando vista previa…</div>
+          ) : (
+            <div className="text-sm text-muted-foreground border border-dashed rounded-md p-4 text-center">El proveedor no adjuntó este documento.</div>
+          )}
+        </div>
+        <div className="space-y-2">
+          <div className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Documento PDF</div>
+          {q.archivo_url ? (
+            <Button variant="outline" onClick={() => pdfUrl && window.open(pdfUrl, "_blank")} disabled={!pdfUrl}>
+              <FileText className="h-4 w-4 mr-1.5" /> {pdfUrl ? "Ver PDF" : "Cargando…"}
+            </Button>
+          ) : (
+            <div className="text-sm text-muted-foreground border border-dashed rounded-md p-4 text-center">El proveedor no adjuntó este documento.</div>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t pt-3">
+        <div className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-2">Datos de contacto</div>
+        <div className="grid sm:grid-cols-2 gap-2 text-sm">
+          <div className="flex items-center gap-2"><Building2 className="h-4 w-4 text-muted-foreground" /> <span>{empresa}</span></div>
+          <div className="flex items-center gap-2"><UserIcon className="h-4 w-4 text-muted-foreground" /> <span>{nombre} {apellido}</span></div>
+          <div className="flex items-center gap-2">
+            <Phone className="h-4 w-4 text-muted-foreground" />
+            {tel ? <a href={`tel:${tel}`} className="text-primary hover:underline">{tel}</a> : <span className="text-muted-foreground">—</span>}
+          </div>
+          <div className="flex items-center gap-2">
+            <Mail className="h-4 w-4 text-muted-foreground" />
+            {email ? <a href={`mailto:${email}`} className="text-primary hover:underline break-all">{email}</a> : <span className="text-muted-foreground">—</span>}
+          </div>
+        </div>
+      </div>
+
+      {zoom && fotoUrl && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={() => setZoom(false)}>
+          <img src={fotoUrl} alt="Fotografía ampliada" className="max-h-full max-w-full object-contain" />
+          <Button size="sm" variant="secondary" className="absolute top-4 right-4" onClick={() => setZoom(false)}><X className="h-4 w-4" /></Button>
+        </div>
+      )}
+    </div>
+  );
+}
