@@ -14,12 +14,15 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated.suppliers'
 import { Route as AuthenticatedPurchasesRouteImport } from './routes/_authenticated.purchases'
+import { Route as AuthenticatedPendingApprovalsRouteImport } from './routes/_authenticated.pending-approvals'
 import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated.my-profile'
+import { Route as AuthenticatedMyAppointmentsRouteImport } from './routes/_authenticated.my-appointments'
 import { Route as AuthenticatedMaterialsRouteImport } from './routes/_authenticated.materials'
 import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenticated.departments'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedCategoriesRouteImport } from './routes/_authenticated.categories'
 import { Route as AuthenticatedApprovalsRouteImport } from './routes/_authenticated.approvals'
+import { Route as AuthenticatedAppointmentsRouteImport } from './routes/_authenticated.appointments'
 import { Route as AuthenticatedTendersIndexRouteImport } from './routes/_authenticated.tenders.index'
 import { Route as AuthenticatedTendersIdRouteImport } from './routes/_authenticated.tenders.$id'
 import { Route as AuthenticatedSuppliersIdRouteImport } from './routes/_authenticated.suppliers.$id'
@@ -48,11 +51,23 @@ const AuthenticatedPurchasesRoute = AuthenticatedPurchasesRouteImport.update({
   path: '/purchases',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedPendingApprovalsRoute =
+  AuthenticatedPendingApprovalsRouteImport.update({
+    id: '/pending-approvals',
+    path: '/pending-approvals',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedMyProfileRoute = AuthenticatedMyProfileRouteImport.update({
   id: '/my-profile',
   path: '/my-profile',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedMyAppointmentsRoute =
+  AuthenticatedMyAppointmentsRouteImport.update({
+    id: '/my-appointments',
+    path: '/my-appointments',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedMaterialsRoute = AuthenticatedMaterialsRouteImport.update({
   id: '/materials',
   path: '/materials',
@@ -79,6 +94,12 @@ const AuthenticatedApprovalsRoute = AuthenticatedApprovalsRouteImport.update({
   path: '/approvals',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAppointmentsRoute =
+  AuthenticatedAppointmentsRouteImport.update({
+    id: '/appointments',
+    path: '/appointments',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTendersIndexRoute =
   AuthenticatedTendersIndexRouteImport.update({
     id: '/tenders/',
@@ -100,12 +121,15 @@ const AuthenticatedSuppliersIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/appointments': typeof AuthenticatedAppointmentsRoute
   '/approvals': typeof AuthenticatedApprovalsRoute
   '/categories': typeof AuthenticatedCategoriesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/materials': typeof AuthenticatedMaterialsRoute
+  '/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
+  '/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
   '/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
@@ -115,12 +139,15 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/appointments': typeof AuthenticatedAppointmentsRoute
   '/approvals': typeof AuthenticatedApprovalsRoute
   '/categories': typeof AuthenticatedCategoriesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/materials': typeof AuthenticatedMaterialsRoute
+  '/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
+  '/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
   '/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
@@ -132,12 +159,15 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/appointments': typeof AuthenticatedAppointmentsRoute
   '/_authenticated/approvals': typeof AuthenticatedApprovalsRoute
   '/_authenticated/categories': typeof AuthenticatedCategoriesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/departments': typeof AuthenticatedDepartmentsRoute
   '/_authenticated/materials': typeof AuthenticatedMaterialsRoute
+  '/_authenticated/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
+  '/_authenticated/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/_authenticated/purchases': typeof AuthenticatedPurchasesRoute
   '/_authenticated/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/_authenticated/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
@@ -149,12 +179,15 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/appointments'
     | '/approvals'
     | '/categories'
     | '/dashboard'
     | '/departments'
     | '/materials'
+    | '/my-appointments'
     | '/my-profile'
+    | '/pending-approvals'
     | '/purchases'
     | '/suppliers'
     | '/suppliers/$id'
@@ -164,12 +197,15 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/appointments'
     | '/approvals'
     | '/categories'
     | '/dashboard'
     | '/departments'
     | '/materials'
+    | '/my-appointments'
     | '/my-profile'
+    | '/pending-approvals'
     | '/purchases'
     | '/suppliers'
     | '/suppliers/$id'
@@ -180,12 +216,15 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/appointments'
     | '/_authenticated/approvals'
     | '/_authenticated/categories'
     | '/_authenticated/dashboard'
     | '/_authenticated/departments'
     | '/_authenticated/materials'
+    | '/_authenticated/my-appointments'
     | '/_authenticated/my-profile'
+    | '/_authenticated/pending-approvals'
     | '/_authenticated/purchases'
     | '/_authenticated/suppliers'
     | '/_authenticated/suppliers/$id'
@@ -236,11 +275,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPurchasesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/pending-approvals': {
+      id: '/_authenticated/pending-approvals'
+      path: '/pending-approvals'
+      fullPath: '/pending-approvals'
+      preLoaderRoute: typeof AuthenticatedPendingApprovalsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/my-profile': {
       id: '/_authenticated/my-profile'
       path: '/my-profile'
       fullPath: '/my-profile'
       preLoaderRoute: typeof AuthenticatedMyProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/my-appointments': {
+      id: '/_authenticated/my-appointments'
+      path: '/my-appointments'
+      fullPath: '/my-appointments'
+      preLoaderRoute: typeof AuthenticatedMyAppointmentsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/materials': {
@@ -276,6 +329,13 @@ declare module '@tanstack/react-router' {
       path: '/approvals'
       fullPath: '/approvals'
       preLoaderRoute: typeof AuthenticatedApprovalsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/appointments': {
+      id: '/_authenticated/appointments'
+      path: '/appointments'
+      fullPath: '/appointments'
+      preLoaderRoute: typeof AuthenticatedAppointmentsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/tenders/': {
@@ -317,12 +377,15 @@ const AuthenticatedSuppliersRouteWithChildren =
   )
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAppointmentsRoute: typeof AuthenticatedAppointmentsRoute
   AuthenticatedApprovalsRoute: typeof AuthenticatedApprovalsRoute
   AuthenticatedCategoriesRoute: typeof AuthenticatedCategoriesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDepartmentsRoute: typeof AuthenticatedDepartmentsRoute
   AuthenticatedMaterialsRoute: typeof AuthenticatedMaterialsRoute
+  AuthenticatedMyAppointmentsRoute: typeof AuthenticatedMyAppointmentsRoute
   AuthenticatedMyProfileRoute: typeof AuthenticatedMyProfileRoute
+  AuthenticatedPendingApprovalsRoute: typeof AuthenticatedPendingApprovalsRoute
   AuthenticatedPurchasesRoute: typeof AuthenticatedPurchasesRoute
   AuthenticatedSuppliersRoute: typeof AuthenticatedSuppliersRouteWithChildren
   AuthenticatedTendersIdRoute: typeof AuthenticatedTendersIdRoute
@@ -330,12 +393,15 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAppointmentsRoute: AuthenticatedAppointmentsRoute,
   AuthenticatedApprovalsRoute: AuthenticatedApprovalsRoute,
   AuthenticatedCategoriesRoute: AuthenticatedCategoriesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDepartmentsRoute: AuthenticatedDepartmentsRoute,
   AuthenticatedMaterialsRoute: AuthenticatedMaterialsRoute,
+  AuthenticatedMyAppointmentsRoute: AuthenticatedMyAppointmentsRoute,
   AuthenticatedMyProfileRoute: AuthenticatedMyProfileRoute,
+  AuthenticatedPendingApprovalsRoute: AuthenticatedPendingApprovalsRoute,
   AuthenticatedPurchasesRoute: AuthenticatedPurchasesRoute,
   AuthenticatedSuppliersRoute: AuthenticatedSuppliersRouteWithChildren,
   AuthenticatedTendersIdRoute: AuthenticatedTendersIdRoute,

@@ -36,6 +36,9 @@ interface Quote {
   foto_url: string | null;
   cumple_requisitos: boolean;
   recomendado: boolean; created_at: string;
+  comentarios_recomendacion: string | null;
+  aprobacion_estado: "pendiente" | "aprobada" | "rechazada" | null;
+  motivo_rechazo: string | null;
 }
 interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; }
 interface HistoryRow { id: string; evento: string; created_at: string; payload: Record<string, unknown> | null; }
@@ -360,9 +363,15 @@ function TenderDetailPage() {
   };
 
   const toggleRecommended = async (q: Quote) => {
-    const { error } = await supabase.rpc("mark_quote_recommended", { _quote_id: q.id, _recomendado: !q.recomendado });
+    if (q.recomendado && q.aprobacion_estado === "pendiente") {
+      toast.info("Ya está enviada al Administrador para aprobación");
+      return;
+    }
+    const comentarios = window.prompt("Comentarios para el Administrador (opcional):", q.comentarios_recomendacion ?? "") ?? undefined;
+    if (comentarios === undefined) return;
+    const { error } = await supabase.rpc("recommend_quote", { _quote_id: q.id, _comentarios: comentarios });
     if (error) { toast.error(error.message); return; }
-    toast.success(!q.recomendado ? "Marcada como recomendada" : "Recomendación retirada");
+    toast.success("Recomendación enviada al Administrador");
     await load();
   };
 
@@ -633,6 +642,9 @@ function TenderDetailPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           {canManage ? supplierLabel(q.supplier_id) : (q.supplier_id === profile?.id ? "Tu cotización" : "—")}
                           {q.recomendado && <Badge variant="outline" className="bg-warning/15 text-warning border-warning/40"><Star className="h-3 w-3 mr-1" /> Recomendado</Badge>}
+                          {q.aprobacion_estado === "pendiente" && <Badge variant="outline">Pendiente aprobación</Badge>}
+                          {q.aprobacion_estado === "aprobada" && <Badge variant="outline" className="bg-success/15 text-success border-success/40">Aprobado</Badge>}
+                          {q.aprobacion_estado === "rechazada" && <Badge variant="outline" className="bg-destructive/15 text-destructive border-destructive/40" title={q.motivo_rechazo ?? ""}>Rechazado</Badge>}
                           {winner && <Badge variant="outline" className="bg-primary/15 text-primary border-primary/40"><Award className="h-3 w-3 mr-1" /> Ganador</Badge>}
                         </div>
                       </TableCell>

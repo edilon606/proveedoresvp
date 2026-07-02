@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointment_history: {
+        Row: {
+          actor_id: string | null
+          appointment_id: string
+          comentarios: string | null
+          created_at: string
+          evento: string
+          id: string
+          payload: Json | null
+        }
+        Insert: {
+          actor_id?: string | null
+          appointment_id: string
+          comentarios?: string | null
+          created_at?: string
+          evento: string
+          id?: string
+          payload?: Json | null
+        }
+        Update: {
+          actor_id?: string | null
+          appointment_id?: string
+          comentarios?: string | null
+          created_at?: string
+          evento?: string
+          id?: string
+          payload?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_history_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_history_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_appointments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       departments: {
         Row: {
           activo: boolean
@@ -222,6 +267,83 @@ export type Database = {
           },
         ]
       }
+      supplier_appointments: {
+        Row: {
+          contacto: string | null
+          created_at: string
+          created_by: string | null
+          estado: Database["public"]["Enums"]["appointment_status"]
+          fecha: string
+          hora: string
+          id: string
+          lugar: string | null
+          observaciones: string | null
+          quote_id: string
+          supplier_id: string
+          tender_id: string
+          updated_at: string
+        }
+        Insert: {
+          contacto?: string | null
+          created_at?: string
+          created_by?: string | null
+          estado?: Database["public"]["Enums"]["appointment_status"]
+          fecha: string
+          hora: string
+          id?: string
+          lugar?: string | null
+          observaciones?: string | null
+          quote_id: string
+          supplier_id: string
+          tender_id: string
+          updated_at?: string
+        }
+        Update: {
+          contacto?: string | null
+          created_at?: string
+          created_by?: string | null
+          estado?: Database["public"]["Enums"]["appointment_status"]
+          fecha?: string
+          hora?: string
+          id?: string
+          lugar?: string | null
+          observaciones?: string | null
+          quote_id?: string
+          supplier_id?: string
+          tender_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_appointments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_appointments_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "tender_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_appointments_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_appointments_tender_id_fkey"
+            columns: ["tender_id"]
+            isOneToOne: false
+            referencedRelation: "tenders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       supplier_categories: {
         Row: {
           activo: boolean
@@ -373,12 +495,19 @@ export type Database = {
       }
       tender_quotes: {
         Row: {
+          aprobacion_estado:
+            | Database["public"]["Enums"]["recommendation_status"]
+            | null
+          aprobado_at: string | null
+          aprobado_por: string | null
           archivo_url: string | null
           comentarios: string | null
+          comentarios_recomendacion: string | null
           created_at: string
           cumple_requisitos: boolean
           foto_url: string | null
           id: string
+          motivo_rechazo: string | null
           precio_total: number
           precio_unitario: number
           recomendado: boolean
@@ -391,12 +520,19 @@ export type Database = {
           vigencia_dias: number | null
         }
         Insert: {
+          aprobacion_estado?:
+            | Database["public"]["Enums"]["recommendation_status"]
+            | null
+          aprobado_at?: string | null
+          aprobado_por?: string | null
           archivo_url?: string | null
           comentarios?: string | null
+          comentarios_recomendacion?: string | null
           created_at?: string
           cumple_requisitos?: boolean
           foto_url?: string | null
           id?: string
+          motivo_rechazo?: string | null
           precio_total: number
           precio_unitario: number
           recomendado?: boolean
@@ -409,12 +545,19 @@ export type Database = {
           vigencia_dias?: number | null
         }
         Update: {
+          aprobacion_estado?:
+            | Database["public"]["Enums"]["recommendation_status"]
+            | null
+          aprobado_at?: string | null
+          aprobado_por?: string | null
           archivo_url?: string | null
           comentarios?: string | null
+          comentarios_recomendacion?: string | null
           created_at?: string
           cumple_requisitos?: boolean
           foto_url?: string | null
           id?: string
+          motivo_rechazo?: string | null
           precio_total?: number
           precio_unitario?: number
           recomendado?: boolean
@@ -427,6 +570,13 @@ export type Database = {
           vigencia_dias?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "tender_quotes_aprobado_por_fkey"
+            columns: ["aprobado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tender_quotes_recomendado_por_fkey"
             columns: ["recomendado_por"]
@@ -635,11 +785,35 @@ export type Database = {
           total_usuarios: number
         }[]
       }
+      approve_recommendation: {
+        Args: {
+          _contacto: string
+          _fecha: string
+          _hora: string
+          _lugar: string
+          _observaciones: string
+          _quote_id: string
+        }
+        Returns: string
+      }
       award_tender: {
         Args: { _quote_id: string; _tender_id: string }
         Returns: undefined
       }
+      cancel_appointment: {
+        Args: { _comentarios?: string; _id: string }
+        Returns: undefined
+      }
       close_tender: { Args: { _tender_id: string }; Returns: undefined }
+      complete_appointment: {
+        Args: { _comentarios?: string; _id: string }
+        Returns: undefined
+      }
+      confirm_appointment: { Args: { _id: string }; Returns: undefined }
+      convert_supplier_after_visit: {
+        Args: { _appointment_id: string }
+        Returns: undefined
+      }
       delete_tender: { Args: { _tender_id: string }; Returns: undefined }
       get_my_profile: {
         Args: never
@@ -663,6 +837,25 @@ export type Database = {
         Returns: boolean
       }
       is_approved_admin: { Args: { _user_id: string }; Returns: boolean }
+      list_pending_approvals: {
+        Args: never
+        Returns: {
+          archivo_url: string
+          comentarios_recomendacion: string
+          foto_url: string
+          material_nombre: string
+          precio_total: number
+          precio_unitario: number
+          quote_id: string
+          recomendado_at: string
+          recomendado_por: string
+          recomendado_por_nombre: string
+          supplier_id: string
+          supplier_nombre: string
+          tender_id: string
+          tiempo_entrega_dias: number
+        }[]
+      }
       list_suppliers: {
         Args: never
         Returns: {
@@ -706,6 +899,10 @@ export type Database = {
           total_mes: number
         }[]
       }
+      recommend_quote: {
+        Args: { _comentarios: string; _quote_id: string }
+        Returns: undefined
+      }
       recover_first_admin: {
         Args: never
         Returns: {
@@ -727,6 +924,25 @@ export type Database = {
           p_telefono?: string
         }
         Returns: Database["public"]["Enums"]["user_status"]
+      }
+      reject_recommendation: {
+        Args: { _motivo: string; _quote_id: string }
+        Returns: undefined
+      }
+      request_appointment_change: {
+        Args: { _comentarios: string; _id: string }
+        Returns: undefined
+      }
+      reschedule_appointment: {
+        Args: {
+          _contacto: string
+          _fecha: string
+          _hora: string
+          _id: string
+          _lugar: string
+          _observaciones: string
+        }
+        Returns: undefined
       }
       set_supplier_inactive: {
         Args: { _supplier_id: string }
@@ -756,6 +972,13 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "compras" | "proveedor"
+      appointment_status:
+        | "pendiente"
+        | "confirmada"
+        | "reagendada"
+        | "realizada"
+        | "cancelada"
+      recommendation_status: "pendiente" | "aprobada" | "rechazada"
       requirement_type:
         | "texto"
         | "numero"
@@ -897,6 +1120,14 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "compras", "proveedor"],
+      appointment_status: [
+        "pendiente",
+        "confirmada",
+        "reagendada",
+        "realizada",
+        "cancelada",
+      ],
+      recommendation_status: ["pendiente", "aprobada", "rechazada"],
       requirement_type: [
         "texto",
         "numero",
