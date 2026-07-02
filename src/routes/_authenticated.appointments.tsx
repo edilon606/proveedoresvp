@@ -53,29 +53,39 @@ function AppointmentsPage() {
   const [scheduling, setScheduling] = useState<PendingScheduleRow | null>(null);
 
   const loadPendingSchedule = useCallback(async () => {
-    // Approved quotes that don't yet have an appointment
     const { data: quotes, error } = await supabase
       .from("tender_quotes")
-      .select("id, tender_id, supplier_id, aprobado_at, tender:tenders(producto), supplier:profiles!tender_quotes_supplier_id_fkey(nombre, apellido, empresa)")
+      .select("id, tender_id, supplier_id, aprobado_at")
       .eq("aprobacion_estado", "aprobada")
       .order("aprobado_at", { ascending: false });
     if (error) return;
-    const list = (quotes ?? []) as Array<{
-      id: string; tender_id: string; supplier_id: string; aprobado_at: string | null;
-      tender: { producto: string } | null;
-      supplier: { nombre: string; apellido: string; empresa: string | null } | null;
-    }>;
+    const list = (quotes as { id: string; tender_id: string; supplier_id: string; aprobado_at: string | null }[]) ?? [];
     if (list.length === 0) { setPendingSchedule([]); return; }
     const qIds = list.map((q) => q.id);
-    const { data: appts } = await supabase.from("supplier_appointments").select("quote_id").in("quote_id", qIds);
-    const withAppt = new Set(((appts as { quote_id: string }[]) ?? []).map((a) => a.quote_id));
+    const tIds = Array.from(new Set(list.map((q) => q.tender_id)));
+    const sIds = Array.from(new Set(list.map((q) => q.supplier_id)));
+    const [apptsR, tendersR, supsR] = await Promise.all([
+      supabase.from("supplier_appointments").select("quote_id").in("quote_id", qIds),
+      supabase.from("tenders").select("id, material_id, materials:materials(nombre)").in("id", tIds),
+      supabase.from("profiles").select("id, nombre, apellido, empresa").in("id", sIds),
+    ]);
+    const withAppt = new Set(((apptsR.data as { quote_id: string }[]) ?? []).map((a) => a.quote_id));
+    const tMap = new Map<string, string>();
+    ((tendersR.data as { id: string; materials: { nombre: string } | null }[]) ?? []).forEach((t) => {
+      tMap.set(t.id, t.materials?.nombre ?? "—");
+    });
+    const sMap = new Map<string, string>();
+    ((supsR.data as { id: string; nombre: string; apellido: string; empresa: string | null }[]) ?? []).forEach((s) => {
+      sMap.set(s.id, s.empresa || `${s.nombre} ${s.apellido}`.trim() || "—");
+    });
     setPendingSchedule(list.filter((q) => !withAppt.has(q.id)).map((q) => ({
       quote_id: q.id, tender_id: q.tender_id, supplier_id: q.supplier_id,
-      material_nombre: q.tender?.producto ?? "—",
-      supplier_nombre: q.supplier?.empresa || `${q.supplier?.nombre ?? ""} ${q.supplier?.apellido ?? ""}`.trim() || "—",
+      material_nombre: tMap.get(q.tender_id) ?? "—",
+      supplier_nombre: sMap.get(q.supplier_id) ?? "—",
       aprobado_at: q.aprobado_at,
     })));
   }, []);
+
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("supplier_appointments").select("*").order("fecha").order("hora");
