@@ -166,6 +166,15 @@ function TenderDetailPage() {
     }
   }, [myQuote]);
 
+  useEffect(() => {
+    // prefill cumplimientos: if already submitted, mark all as confirmed
+    setCumplimientos((prev) => {
+      const next: Record<string, boolean> = {};
+      for (const r of requirements) next[r.id] = prev[r.id] ?? !!myQuote;
+      return next;
+    });
+  }, [requirements, myQuote]);
+
   const setResp = (rid: string, patch: Partial<RespValue>) =>
     setResponses((p) => ({ ...p, [rid]: { ...(p[rid] ?? {}), ...patch } }));
 
