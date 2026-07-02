@@ -24,7 +24,10 @@ interface Appointment {
   fecha: string; hora: string; lugar: string | null; contacto: string | null;
   observaciones: string | null; estado: EstadoCita;
 }
-interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; estado: string; }
+interface SupplierLite {
+  id: string; nombre: string; apellido: string; empresa: string | null;
+  estado: string; telefono: string | null; email: string | null;
+}
 
 const badgeCls: Record<EstadoCita, string> = {
   pendiente: "bg-muted text-muted-foreground",
@@ -36,7 +39,7 @@ const badgeCls: Record<EstadoCita, string> = {
 
 interface PendingScheduleRow {
   quote_id: string; tender_id: string; supplier_id: string;
-  material_nombre: string; supplier_nombre: string;
+  material_nombre: string;
   aprobado_at: string | null;
 }
 
