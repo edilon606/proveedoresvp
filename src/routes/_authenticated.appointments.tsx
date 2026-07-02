@@ -314,6 +314,25 @@ function AppointmentsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <Dialog open={!!scheduling} onOpenChange={(o) => { if (!o) setScheduling(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Agendar cita con {scheduling?.supplier_nombre}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5"><Label>Fecha</Label><Input type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></div>
+              <div className="space-y-1.5"><Label>Hora</Label><Input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} /></div>
+            </div>
+            <div className="space-y-1.5"><Label>Lugar</Label><Input value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })} placeholder="Oficinas centrales, sala 3…" /></div>
+            <div className="space-y-1.5"><Label>Persona de contacto</Label><Input value={f.contacto} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label>Observaciones</Label><Textarea rows={2} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setScheduling(null)}>Cancelar</Button>
+            <Button onClick={saveSchedule} disabled={saving}>{saving ? "Guardando…" : "Agendar"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
