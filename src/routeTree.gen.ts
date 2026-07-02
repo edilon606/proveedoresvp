@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedTendersRouteImport } from './routes/_authenticated.tenders'
 import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated.suppliers'
 import { Route as AuthenticatedPurchasesRouteImport } from './routes/_authenticated.purchases'
 import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated.my-profile'
@@ -21,6 +20,7 @@ import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedCategoriesRouteImport } from './routes/_authenticated.categories'
 import { Route as AuthenticatedApprovalsRouteImport } from './routes/_authenticated.approvals'
+import { Route as AuthenticatedTendersIndexRouteImport } from './routes/_authenticated.tenders.index'
 import { Route as AuthenticatedTendersIdRouteImport } from './routes/_authenticated.tenders.$id'
 import { Route as AuthenticatedSuppliersIdRouteImport } from './routes/_authenticated.suppliers.$id'
 
@@ -37,11 +37,6 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedTendersRoute = AuthenticatedTendersRouteImport.update({
-  id: '/tenders',
-  path: '/tenders',
-  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedSuppliersRoute = AuthenticatedSuppliersRouteImport.update({
   id: '/suppliers',
@@ -84,10 +79,16 @@ const AuthenticatedApprovalsRoute = AuthenticatedApprovalsRouteImport.update({
   path: '/approvals',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedTendersIndexRoute =
+  AuthenticatedTendersIndexRouteImport.update({
+    id: '/tenders/',
+    path: '/tenders/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTendersIdRoute = AuthenticatedTendersIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AuthenticatedTendersRoute,
+  id: '/tenders/$id',
+  path: '/tenders/$id',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedSuppliersIdRoute =
   AuthenticatedSuppliersIdRouteImport.update({
@@ -107,9 +108,9 @@ export interface FileRoutesByFullPath {
   '/my-profile': typeof AuthenticatedMyProfileRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
   '/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
-  '/tenders': typeof AuthenticatedTendersRouteWithChildren
   '/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
   '/tenders/$id': typeof AuthenticatedTendersIdRoute
+  '/tenders/': typeof AuthenticatedTendersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -122,9 +123,9 @@ export interface FileRoutesByTo {
   '/my-profile': typeof AuthenticatedMyProfileRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
   '/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
-  '/tenders': typeof AuthenticatedTendersRouteWithChildren
   '/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
   '/tenders/$id': typeof AuthenticatedTendersIdRoute
+  '/tenders': typeof AuthenticatedTendersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -139,9 +140,9 @@ export interface FileRoutesById {
   '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
   '/_authenticated/purchases': typeof AuthenticatedPurchasesRoute
   '/_authenticated/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
-  '/_authenticated/tenders': typeof AuthenticatedTendersRouteWithChildren
   '/_authenticated/suppliers/$id': typeof AuthenticatedSuppliersIdRoute
   '/_authenticated/tenders/$id': typeof AuthenticatedTendersIdRoute
+  '/_authenticated/tenders/': typeof AuthenticatedTendersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -156,9 +157,9 @@ export interface FileRouteTypes {
     | '/my-profile'
     | '/purchases'
     | '/suppliers'
-    | '/tenders'
     | '/suppliers/$id'
     | '/tenders/$id'
+    | '/tenders/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -171,9 +172,9 @@ export interface FileRouteTypes {
     | '/my-profile'
     | '/purchases'
     | '/suppliers'
-    | '/tenders'
     | '/suppliers/$id'
     | '/tenders/$id'
+    | '/tenders'
   id:
     | '__root__'
     | '/'
@@ -187,9 +188,9 @@ export interface FileRouteTypes {
     | '/_authenticated/my-profile'
     | '/_authenticated/purchases'
     | '/_authenticated/suppliers'
-    | '/_authenticated/tenders'
     | '/_authenticated/suppliers/$id'
     | '/_authenticated/tenders/$id'
+    | '/_authenticated/tenders/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -220,13 +221,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/tenders': {
-      id: '/_authenticated/tenders'
-      path: '/tenders'
-      fullPath: '/tenders'
-      preLoaderRoute: typeof AuthenticatedTendersRouteImport
-      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/suppliers': {
       id: '/_authenticated/suppliers'
@@ -284,12 +278,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedApprovalsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/tenders/': {
+      id: '/_authenticated/tenders/'
+      path: '/tenders'
+      fullPath: '/tenders/'
+      preLoaderRoute: typeof AuthenticatedTendersIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/tenders/$id': {
       id: '/_authenticated/tenders/$id'
-      path: '/$id'
+      path: '/tenders/$id'
       fullPath: '/tenders/$id'
       preLoaderRoute: typeof AuthenticatedTendersIdRouteImport
-      parentRoute: typeof AuthenticatedTendersRoute
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/suppliers/$id': {
       id: '/_authenticated/suppliers/$id'
@@ -315,17 +316,6 @@ const AuthenticatedSuppliersRouteWithChildren =
     AuthenticatedSuppliersRouteChildren,
   )
 
-interface AuthenticatedTendersRouteChildren {
-  AuthenticatedTendersIdRoute: typeof AuthenticatedTendersIdRoute
-}
-
-const AuthenticatedTendersRouteChildren: AuthenticatedTendersRouteChildren = {
-  AuthenticatedTendersIdRoute: AuthenticatedTendersIdRoute,
-}
-
-const AuthenticatedTendersRouteWithChildren =
-  AuthenticatedTendersRoute._addFileChildren(AuthenticatedTendersRouteChildren)
-
 interface AuthenticatedRouteChildren {
   AuthenticatedApprovalsRoute: typeof AuthenticatedApprovalsRoute
   AuthenticatedCategoriesRoute: typeof AuthenticatedCategoriesRoute
@@ -335,7 +325,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedMyProfileRoute: typeof AuthenticatedMyProfileRoute
   AuthenticatedPurchasesRoute: typeof AuthenticatedPurchasesRoute
   AuthenticatedSuppliersRoute: typeof AuthenticatedSuppliersRouteWithChildren
-  AuthenticatedTendersRoute: typeof AuthenticatedTendersRouteWithChildren
+  AuthenticatedTendersIdRoute: typeof AuthenticatedTendersIdRoute
+  AuthenticatedTendersIndexRoute: typeof AuthenticatedTendersIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -347,7 +338,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedMyProfileRoute: AuthenticatedMyProfileRoute,
   AuthenticatedPurchasesRoute: AuthenticatedPurchasesRoute,
   AuthenticatedSuppliersRoute: AuthenticatedSuppliersRouteWithChildren,
-  AuthenticatedTendersRoute: AuthenticatedTendersRouteWithChildren,
+  AuthenticatedTendersIdRoute: AuthenticatedTendersIdRoute,
+  AuthenticatedTendersIndexRoute: AuthenticatedTendersIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

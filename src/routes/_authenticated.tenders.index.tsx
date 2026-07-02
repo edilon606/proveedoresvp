@@ -19,7 +19,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Plus, Eye, Gavel, Trash2, X, ArrowUp, ArrowDown } from "lucide-react";
 import { REQ_TYPE_LABEL, type RequirementType } from "@/lib/tender-requirements";
 
-export const Route = createFileRoute("/_authenticated/tenders")({
+export const Route = createFileRoute("/_authenticated/tenders/")({
   head: () => ({ meta: [{ title: "Licitaciones" }] }),
   component: TendersPage,
 });
