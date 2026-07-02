@@ -35,6 +35,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 function SupplierDetailPage() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
   const { canManageSuppliers, isAdmin } = usePermissions();
   const [data, setData] = useState<SupplierRow | null>(null);
   const [loading, setLoading] = useState(true);
