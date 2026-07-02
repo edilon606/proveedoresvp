@@ -169,22 +169,23 @@ function PurchasesPage() {
     if (m && !unidad) setUnidad(m.unidad_default);
   };
 
-  const precioUnitarioPreview = useMemo(() => {
-    const c = Number(cantidad); const p = Number(precioTotal);
-    return c > 0 && p > 0 ? p / c : null;
-  }, [cantidad, precioTotal]);
+  const totalPreview = useMemo(() => {
+    const c = Number(cantidad); const p = Number(precioUnitario);
+    return c > 0 && p > 0 ? c * p : null;
+  }, [cantidad, precioUnitario]);
 
   const costoDiaPreview = useMemo(() => {
-    const d = Number(diasAbasto); const p = Number(precioTotal);
-    return d > 0 && p > 0 ? p / d : null;
-  }, [diasAbasto, precioTotal]);
+    const d = Number(diasAbasto);
+    return d > 0 && totalPreview ? totalPreview / d : null;
+  }, [diasAbasto, totalPreview]);
 
   const alertaPrecio = useMemo(() => {
-    if (!analysis?.promedio || !precioUnitarioPreview) return false;
+    const p = Number(precioUnitario);
+    if (!analysis?.promedio || !(p > 0)) return false;
     const avg = Number(analysis.promedio);
     if (avg <= 0) return false;
-    return ((precioUnitarioPreview - avg) / avg) * 100 > 15;
-  }, [analysis, precioUnitarioPreview]);
+    return ((p - avg) / avg) * 100 > 15;
+  }, [analysis, precioUnitario]);
 
   const save = async () => {
     if (!profile) return;
