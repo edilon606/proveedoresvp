@@ -395,7 +395,14 @@ function TenderDetailPage() {
     return s ? (s.empresa || `${s.nombre} ${s.apellido}`) : "—";
   };
 
+  if (notFound) return (
+    <div className="space-y-4">
+      <Link to="/tenders"><Button variant="ghost" size="sm"><ArrowLeft className="h-4 w-4 mr-1.5" /> Volver</Button></Link>
+      <Card><CardContent className="py-8 text-center text-muted-foreground">Esta licitación no existe o no tienes acceso a ella.</CardContent></Card>
+    </div>
+  );
   if (!tender) return <div className="text-muted-foreground">Cargando…</div>;
+
 
   const badgeFor = (e: Tender["estado"]) => {
     const cls = e === "abierta" ? "bg-success/15 text-success border-success/40"
