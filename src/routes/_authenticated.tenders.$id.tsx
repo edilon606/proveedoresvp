@@ -75,13 +75,15 @@ function TenderDetailPage() {
     setTender(t);
     if (!t) return;
 
-    const [mR, cR, qR] = await Promise.all([
+    const [mR, cR, qR, rR] = await Promise.all([
       supabase.from("materials").select("nombre").eq("id", t.material_id).maybeSingle(),
       supabase.from("supplier_categories").select("nombre").eq("id", t.category_id).maybeSingle(),
       supabase.from("tender_quotes").select("*").eq("tender_id", id).order("precio_total", { ascending: true }),
+      supabase.from("tender_requirements").select("*").eq("tender_id", id).order("orden", { ascending: true }).order("created_at", { ascending: true }),
     ]);
     setMaterialName(((mR.data as { nombre: string } | null)?.nombre) ?? "—");
     setCategoryName(((cR.data as { nombre: string } | null)?.nombre) ?? "—");
+    setRequirements((rR.data as Requirement[]) ?? []);
     const qs = (qR.data as Quote[]) ?? [];
     setQuotes(qs);
 
