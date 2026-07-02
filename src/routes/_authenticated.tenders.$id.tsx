@@ -121,9 +121,17 @@ function TenderDetailPage() {
 
     const supplierIds = Array.from(new Set(qs.map((q) => q.supplier_id)));
     if (supplierIds.length > 0) {
-      const { data: sup } = await supabase.from("profiles").select("id,nombre,apellido,empresa,email,telefono,estado").in("id", supplierIds);
-      const map: Record<string, SupplierLite> = {};
-      ((sup as SupplierLite[]) ?? []).forEach((s) => { map[s.id] = s; });
+      let map: Record<string, SupplierLite> = {};
+      if (canManage) {
+        // Admin/Compras: use list_suppliers RPC which returns full contact info regardless of RLS on profiles
+        const { data: sup } = await supabase.rpc("list_suppliers");
+        ((sup as SupplierLite[]) ?? []).forEach((s) => {
+          if (supplierIds.includes(s.id)) map[s.id] = s;
+        });
+      } else {
+        const { data: sup } = await supabase.from("profiles").select("id,nombre,apellido,empresa,email,telefono,estado").in("id", supplierIds);
+        ((sup as SupplierLite[]) ?? []).forEach((s) => { map[s.id] = s; });
+      }
       setSuppliers(map);
     } else { setSuppliers({}); }
 
