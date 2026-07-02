@@ -685,6 +685,22 @@ function TenderDetailPage() {
         </CardContent>
       </Card>
 
+      {canManage && quotes.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Fichas detalladas de cotizaciones ({quotes.length})</CardTitle>
+            <p className="text-sm text-muted-foreground">Información completa del proveedor, propuesta y evidencias.</p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {quotes.map((q) => (
+              <QuoteFicha key={q.id} q={q} supplier={suppliers[q.supplier_id]} />
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+
+
       {canManage && history.length > 0 && (
         <Card>
           <CardHeader><CardTitle>Historial</CardTitle></CardHeader>
