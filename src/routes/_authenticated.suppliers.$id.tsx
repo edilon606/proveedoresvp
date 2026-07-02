@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, ShieldCheck, PauseCircle, PlayCircle } from "lucide-react";
+import { ArrowLeft, ShieldCheck, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/suppliers/$id")({
   head: () => ({ meta: [{ title: "Proveedor — Compras" }] }),
@@ -34,6 +35,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 function SupplierDetailPage() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
   const { canManageSuppliers, isAdmin } = usePermissions();
   const [data, setData] = useState<SupplierRow | null>(null);
   const [loading, setLoading] = useState(true);
@@ -176,6 +178,21 @@ function SupplierDetailPage() {
                 <PlayCircle className="h-4 w-4 mr-1.5" /> Reactivar como Licitante
               </Button>
             )}
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                if (!confirm("¿Estás seguro de eliminar este proveedor?")) return;
+                setActionLoading(true);
+                const { error } = await supabase.rpc("admin_delete_user", { _user_id: id });
+                setActionLoading(false);
+                if (error) { toast.error(error.message); return; }
+                toast.success("Proveedor eliminado");
+                navigate({ to: "/suppliers" });
+              }}
+              disabled={actionLoading}
+            >
+              <Trash2 className="h-4 w-4 mr-1.5" /> Eliminar proveedor
+            </Button>
             <p className="w-full text-xs text-muted-foreground">
               La promoción no crea un usuario nuevo: actualiza el mismo registro y conserva todo su historial de cotizaciones.
             </p>

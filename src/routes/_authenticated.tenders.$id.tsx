@@ -9,10 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Star, Award, X, FileText } from "lucide-react";
+import { ArrowLeft, Star, Award, X, FileText, Plus, Trash2, ListChecks } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/tenders/$id")({
   head: () => ({ meta: [{ title: "Detalle de licitación" }] }),
@@ -30,10 +31,12 @@ interface Quote {
   precio_unitario: number; precio_total: number; tiempo_entrega_dias: number;
   vigencia_dias: number | null;
   comentarios: string | null; archivo_url: string | null;
+  cumple_requisitos: boolean;
   recomendado: boolean; created_at: string;
 }
 interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; }
 interface HistoryRow { id: string; evento: string; created_at: string; payload: Record<string, unknown> | null; }
+interface Requirement { id: string; tender_id: string; requisito: string; orden: number; }
 
 const money = (n: number | null | undefined) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(n ?? 0));
@@ -51,6 +54,9 @@ function TenderDetailPage() {
   const [suppliers, setSuppliers] = useState<Record<string, SupplierLite>>({});
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [myQuote, setMyQuote] = useState<Quote | null>(null);
+  const [requirements, setRequirements] = useState<Requirement[]>([]);
+  const [newReq, setNewReq] = useState("");
+  const [savingReq, setSavingReq] = useState(false);
 
   // supplier form
   const [precioUnit, setPrecioUnit] = useState("");
@@ -58,6 +64,7 @@ function TenderDetailPage() {
   const [tiempo, setTiempo] = useState("");
   const [vigencia, setVigencia] = useState("");
   const [coment, setComent] = useState("");
+  const [cumple, setCumple] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -68,13 +75,15 @@ function TenderDetailPage() {
     setTender(t);
     if (!t) return;
 
-    const [mR, cR, qR] = await Promise.all([
+    const [mR, cR, qR, rR] = await Promise.all([
       supabase.from("materials").select("nombre").eq("id", t.material_id).maybeSingle(),
       supabase.from("supplier_categories").select("nombre").eq("id", t.category_id).maybeSingle(),
       supabase.from("tender_quotes").select("*").eq("tender_id", id).order("precio_total", { ascending: true }),
+      supabase.from("tender_requirements").select("*").eq("tender_id", id).order("orden", { ascending: true }).order("created_at", { ascending: true }),
     ]);
     setMaterialName(((mR.data as { nombre: string } | null)?.nombre) ?? "—");
     setCategoryName(((cR.data as { nombre: string } | null)?.nombre) ?? "—");
+    setRequirements((rR.data as Requirement[]) ?? []);
     const qs = (qR.data as Quote[]) ?? [];
     setQuotes(qs);
 
@@ -104,11 +113,39 @@ function TenderDetailPage() {
       setTiempo(String(myQuote.tiempo_entrega_dias));
       setVigencia(myQuote.vigencia_dias != null ? String(myQuote.vigencia_dias) : "");
       setComent(myQuote.comentarios ?? "");
+      setCumple(!!myQuote.cumple_requisitos);
     }
   }, [myQuote]);
 
+  const addRequirement = async () => {
+    if (!tender) return;
+    const txt = newReq.trim();
+    if (!txt) { toast.error("Escribe el requisito"); return; }
+    setSavingReq(true);
+    const orden = (requirements[requirements.length - 1]?.orden ?? 0) + 1;
+    const { error } = await supabase.from("tender_requirements").insert({ tender_id: tender.id, requisito: txt, orden });
+    setSavingReq(false);
+    if (error) { toast.error(error.message); return; }
+    setNewReq("");
+    await load();
+  };
+
+  const updateRequirement = async (r: Requirement, value: string) => {
+    const { error } = await supabase.from("tender_requirements").update({ requisito: value }).eq("id", r.id);
+    if (error) { toast.error(error.message); return; }
+    await load();
+  };
+
+  const deleteRequirement = async (r: Requirement) => {
+    if (!confirm("¿Eliminar este requisito?")) return;
+    const { error } = await supabase.from("tender_requirements").delete().eq("id", r.id);
+    if (error) { toast.error(error.message); return; }
+    await load();
+  };
+
   const submitQuote = async () => {
     if (!profile || !tender) return;
+    if (!cumple) { toast.error("Debes confirmar que cumples todos los requisitos"); return; }
     try {
       const v = z.object({
         precioUnit: z.coerce.number().positive("Precio unitario debe ser > 0"),
@@ -134,18 +171,18 @@ function TenderDetailPage() {
         tiempo_entrega_dias: v.tiempo,
         vigencia_dias: v.vigencia,
         comentarios: coment.trim() || null,
+        cumple_requisitos: true,
         archivo_url,
       };
       const { error } = myQuote
         ? await supabase.from("tender_quotes").update(payload).eq("id", myQuote.id)
         : await supabase.from("tender_quotes").insert(payload);
       if (error) throw error;
-      // Historial (opcional; si RLS lo bloquea no interrumpe el envío)
       await supabase.from("tender_history").insert({
         tender_id: tender.id, evento: myQuote ? "cotizacion_actualizada" : "cotizacion_enviada", actor_id: profile.id,
         payload: { precio_total: v.precioTotal },
       });
-      toast.success(myQuote ? "Cotización actualizada" : "Cotización enviada");
+      toast.success(myQuote ? "Cotización actualizada correctamente" : "Cotización enviada correctamente.");
       setFile(null);
       await load();
     } catch (err) {
@@ -226,6 +263,37 @@ function TenderDetailPage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="flex items-center gap-2"><ListChecks className="h-5 w-5" /> Requisitos ({requirements.length})</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {requirements.length === 0 && (
+            <p className="text-sm text-muted-foreground">{canManage ? "Aún no hay requisitos. Agrega los que necesites." : "Sin requisitos específicos."}</p>
+          )}
+          <ul className="space-y-2">
+            {requirements.map((r) => (
+              <li key={r.id} className="flex items-start gap-2">
+                {canManage ? (
+                  <>
+                    <Input defaultValue={r.requisito} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== r.requisito) updateRequirement(r, v); }} />
+                    <Button variant="ghost" size="icon" onClick={() => deleteRequirement(r)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </>
+                ) : (
+                  <div className="flex items-start gap-2 text-sm"><span className="text-muted-foreground mt-0.5">•</span><span>{r.requisito}</span></div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {canManage && (
+            <div className="flex gap-2 pt-2">
+              <Input placeholder="Ej. Espesor 23 micras" value={newReq} onChange={(e) => setNewReq(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addRequirement(); } }} />
+              <Button onClick={addRequirement} disabled={savingReq}><Plus className="h-4 w-4 mr-1.5" /> Agregar</Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {isProveedor && (
         <Card>
           <CardHeader>
@@ -257,7 +325,15 @@ function TenderDetailPage() {
               )}
             </div>
             {isOpen && canSubmitQuotes && (
-              <Button onClick={submitQuote} disabled={saving}>{saving ? "Enviando…" : myQuote ? "Actualizar cotización" : "Enviar Cotización"}</Button>
+              <div className="flex items-start gap-2 pt-2 border-t">
+                <Checkbox id="cumple" checked={cumple} onCheckedChange={(v) => setCumple(!!v)} />
+                <Label htmlFor="cumple" className="text-sm leading-snug cursor-pointer">
+                  Confirmo que mi producto cumple con todos los requisitos solicitados.
+                </Label>
+              </div>
+            )}
+            {isOpen && canSubmitQuotes && (
+              <Button onClick={submitQuote} disabled={saving || !cumple}>{saving ? "Enviando…" : myQuote ? "Actualizar cotización" : "Enviar Cotización"}</Button>
             )}
           </CardContent>
         </Card>
