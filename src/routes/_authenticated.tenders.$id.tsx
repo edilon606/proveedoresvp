@@ -28,6 +28,7 @@ interface Tender {
 interface Quote {
   id: string; tender_id: string; supplier_id: string;
   precio_unitario: number; precio_total: number; tiempo_entrega_dias: number;
+  vigencia_dias: number | null;
   comentarios: string | null; archivo_url: string | null;
   recomendado: boolean; created_at: string;
 }
@@ -40,7 +41,7 @@ const money = (n: number | null | undefined) =>
 function TenderDetailPage() {
   const { id } = useParams({ from: "/_authenticated/tenders/$id" });
   const { profile } = useAuth();
-  const { isAdmin, isCompras, isProveedor } = usePermissions();
+  const { isAdmin, isCompras, isProveedor, canSubmitQuotes, estado } = usePermissions();
   const canManage = isAdmin || isCompras;
 
   const [tender, setTender] = useState<Tender | null>(null);
@@ -55,6 +56,7 @@ function TenderDetailPage() {
   const [precioUnit, setPrecioUnit] = useState("");
   const [precioTotal, setPrecioTotal] = useState("");
   const [tiempo, setTiempo] = useState("");
+  const [vigencia, setVigencia] = useState("");
   const [coment, setComent] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -100,6 +102,7 @@ function TenderDetailPage() {
       setPrecioUnit(String(myQuote.precio_unitario));
       setPrecioTotal(String(myQuote.precio_total));
       setTiempo(String(myQuote.tiempo_entrega_dias));
+      setVigencia(myQuote.vigencia_dias != null ? String(myQuote.vigencia_dias) : "");
       setComent(myQuote.comentarios ?? "");
     }
   }, [myQuote]);
@@ -111,7 +114,8 @@ function TenderDetailPage() {
         precioUnit: z.coerce.number().positive("Precio unitario debe ser > 0"),
         precioTotal: z.coerce.number().positive("Precio total debe ser > 0"),
         tiempo: z.coerce.number().int().nonnegative("Tiempo de entrega inválido"),
-      }).parse({ precioUnit, precioTotal, tiempo });
+        vigencia: z.coerce.number().int().positive("Vigencia (días) debe ser > 0"),
+      }).parse({ precioUnit, precioTotal, tiempo, vigencia });
       setSaving(true);
 
       let archivo_url: string | null = myQuote?.archivo_url ?? null;
@@ -127,13 +131,16 @@ function TenderDetailPage() {
       const payload = {
         tender_id: tender.id, supplier_id: profile.id,
         precio_unitario: v.precioUnit, precio_total: v.precioTotal,
-        tiempo_entrega_dias: v.tiempo, comentarios: coment.trim() || null,
+        tiempo_entrega_dias: v.tiempo,
+        vigencia_dias: v.vigencia,
+        comentarios: coment.trim() || null,
         archivo_url,
       };
       const { error } = myQuote
         ? await supabase.from("tender_quotes").update(payload).eq("id", myQuote.id)
         : await supabase.from("tender_quotes").insert(payload);
       if (error) throw error;
+      // Historial (opcional; si RLS lo bloquea no interrumpe el envío)
       await supabase.from("tender_history").insert({
         tender_id: tender.id, evento: myQuote ? "cotizacion_actualizada" : "cotizacion_enviada", actor_id: profile.id,
         payload: { precio_total: v.precioTotal },
@@ -221,24 +228,36 @@ function TenderDetailPage() {
 
       {isProveedor && (
         <Card>
-          <CardHeader><CardTitle>{myQuote ? "Tu cotización" : "Enviar cotización"}</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>{myQuote ? "Tu cotización" : "Enviar cotización"}</CardTitle>
+            {estado === "licitante" && (
+              <p className="text-xs text-muted-foreground">Cuenta: Licitante. Puedes enviar y editar tu cotización mientras la licitación siga abierta.</p>
+            )}
+            {estado === "aprobado" && (
+              <p className="text-xs text-muted-foreground">Cuenta: Proveedor Aprobado.</p>
+            )}
+          </CardHeader>
           <CardContent className="space-y-3">
-            {!isOpen && <p className="text-sm text-muted-foreground">La licitación ya no está abierta.</p>}
-            <div className="grid sm:grid-cols-3 gap-3">
-              <div className="space-y-1.5"><Label>Precio unitario</Label><Input type="number" step="0.0001" min="0" value={precioUnit} onChange={(e) => setPrecioUnit(e.target.value)} disabled={!isOpen} /></div>
-              <div className="space-y-1.5"><Label>Precio total</Label><Input type="number" step="0.01" min="0" value={precioTotal} onChange={(e) => setPrecioTotal(e.target.value)} disabled={!isOpen} /></div>
-              <div className="space-y-1.5"><Label>Tiempo de entrega (días)</Label><Input type="number" min="0" value={tiempo} onChange={(e) => setTiempo(e.target.value)} disabled={!isOpen} /></div>
+            {!canSubmitQuotes && (
+              <p className="text-sm text-destructive">Tu cuenta está inactiva y no puede enviar cotizaciones.</p>
+            )}
+            {canSubmitQuotes && !isOpen && <p className="text-sm text-muted-foreground">La licitación ya no está abierta.</p>}
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5"><Label>Precio unitario</Label><Input type="number" step="0.0001" min="0" value={precioUnit} onChange={(e) => setPrecioUnit(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
+              <div className="space-y-1.5"><Label>Precio total</Label><Input type="number" step="0.01" min="0" value={precioTotal} onChange={(e) => setPrecioTotal(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
+              <div className="space-y-1.5"><Label>Tiempo de entrega (días)</Label><Input type="number" min="0" value={tiempo} onChange={(e) => setTiempo(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
+              <div className="space-y-1.5"><Label>Vigencia de la cotización (días)</Label><Input type="number" min="1" value={vigencia} onChange={(e) => setVigencia(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
             </div>
-            <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={2} value={coment} onChange={(e) => setComent(e.target.value)} disabled={!isOpen} /></div>
+            <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={2} value={coment} onChange={(e) => setComent(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
             <div className="space-y-1.5">
               <Label>Archivo PDF (opcional)</Label>
-              <Input type="file" accept=".pdf,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={!isOpen} />
+              <Input type="file" accept=".pdf,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={!isOpen || !canSubmitQuotes} />
               {myQuote?.archivo_url && !file && (
                 <button type="button" onClick={() => openArchivo(myQuote.archivo_url!)} className="text-xs text-primary underline">Ver archivo actual</button>
               )}
             </div>
-            {isOpen && (
-              <Button onClick={submitQuote} disabled={saving}>{saving ? "Enviando…" : myQuote ? "Actualizar" : "Enviar cotización"}</Button>
+            {isOpen && canSubmitQuotes && (
+              <Button onClick={submitQuote} disabled={saving}>{saving ? "Enviando…" : myQuote ? "Actualizar cotización" : "Enviar Cotización"}</Button>
             )}
           </CardContent>
         </Card>

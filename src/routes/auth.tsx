@@ -29,6 +29,7 @@ type Rol = "admin" | "compras" | "proveedor";
 const STATUS_MESSAGES: Record<string, string> = {
   pendiente: "Tu cuenta está pendiente de aprobación por un administrador.",
   rechazado: "Tu solicitud fue rechazada.",
+  inactivo: "Tu cuenta de proveedor está inactiva. Contacta a un administrador.",
 };
 
 function AuthPage() {
