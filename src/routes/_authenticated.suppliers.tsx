@@ -127,9 +127,9 @@ function SuppliersPage() {
             <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)} className="mt-3">
               <TabsList>
                 <TabsTrigger value="todos">Todos</TabsTrigger>
-                <TabsTrigger value="activos">Activos</TabsTrigger>
-                <TabsTrigger value="pendientes">Pendientes</TabsTrigger>
-                <TabsTrigger value="rechazados">Rechazados</TabsTrigger>
+                <TabsTrigger value="licitantes">Licitantes</TabsTrigger>
+                <TabsTrigger value="aprobados">Aprobados</TabsTrigger>
+                <TabsTrigger value="inactivos">Inactivos</TabsTrigger>
               </TabsList>
             </Tabs>
           </CardHeader>
