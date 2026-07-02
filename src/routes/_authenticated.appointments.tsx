@@ -24,7 +24,10 @@ interface Appointment {
   fecha: string; hora: string; lugar: string | null; contacto: string | null;
   observaciones: string | null; estado: EstadoCita;
 }
-interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; estado: string; }
+interface SupplierLite {
+  id: string; nombre: string; apellido: string; empresa: string | null;
+  estado: string; telefono: string | null; email: string | null;
+}
 
 const badgeCls: Record<EstadoCita, string> = {
   pendiente: "bg-muted text-muted-foreground",
@@ -36,7 +39,7 @@ const badgeCls: Record<EstadoCita, string> = {
 
 interface PendingScheduleRow {
   quote_id: string; tender_id: string; supplier_id: string;
-  material_nombre: string; supplier_nombre: string;
+  material_nombre: string;
   aprobado_at: string | null;
 }
 
@@ -52,38 +55,50 @@ function AppointmentsPage() {
   const [pendingSchedule, setPendingSchedule] = useState<PendingScheduleRow[]>([]);
   const [scheduling, setScheduling] = useState<PendingScheduleRow | null>(null);
 
-  const loadPendingSchedule = useCallback(async () => {
+  const loadSuppliersFor = useCallback(async (ids: string[]): Promise<Record<string, SupplierLite>> => {
+    if (ids.length === 0) return {};
+    const { data, error } = await supabase.rpc("list_suppliers");
+    if (error) return {};
+    const map: Record<string, SupplierLite> = {};
+    const wanted = new Set(ids);
+    ((data as Array<{ id: string; nombre: string; apellido: string; email: string | null; empresa: string | null; telefono: string | null; estado: string }>) ?? [])
+      .filter((s) => wanted.has(s.id))
+      .forEach((s) => {
+        map[s.id] = {
+          id: s.id, nombre: s.nombre, apellido: s.apellido, empresa: s.empresa,
+          estado: s.estado, telefono: s.telefono, email: s.email,
+        };
+      });
+    return map;
+  }, []);
+
+  const loadPendingSchedule = useCallback(async (): Promise<string[]> => {
     const { data: quotes, error } = await supabase
       .from("tender_quotes")
       .select("id, tender_id, supplier_id, aprobado_at")
       .eq("aprobacion_estado", "aprobada")
       .order("aprobado_at", { ascending: false });
-    if (error) return;
+    if (error) return [];
     const list = (quotes as { id: string; tender_id: string; supplier_id: string; aprobado_at: string | null }[]) ?? [];
-    if (list.length === 0) { setPendingSchedule([]); return; }
+    if (list.length === 0) { setPendingSchedule([]); return []; }
     const qIds = list.map((q) => q.id);
     const tIds = Array.from(new Set(list.map((q) => q.tender_id)));
-    const sIds = Array.from(new Set(list.map((q) => q.supplier_id)));
-    const [apptsR, tendersR, supsR] = await Promise.all([
+    const [apptsR, tendersR] = await Promise.all([
       supabase.from("supplier_appointments").select("quote_id").in("quote_id", qIds),
       supabase.from("tenders").select("id, material_id, materials:materials(nombre)").in("id", tIds),
-      supabase.from("profiles").select("id, nombre, apellido, empresa").in("id", sIds),
     ]);
     const withAppt = new Set(((apptsR.data as { quote_id: string }[]) ?? []).map((a) => a.quote_id));
     const tMap = new Map<string, string>();
     ((tendersR.data as { id: string; materials: { nombre: string } | null }[]) ?? []).forEach((t) => {
       tMap.set(t.id, t.materials?.nombre ?? "—");
     });
-    const sMap = new Map<string, string>();
-    ((supsR.data as { id: string; nombre: string; apellido: string; empresa: string | null }[]) ?? []).forEach((s) => {
-      sMap.set(s.id, s.empresa || `${s.nombre} ${s.apellido}`.trim() || "—");
-    });
-    setPendingSchedule(list.filter((q) => !withAppt.has(q.id)).map((q) => ({
+    const filtered = list.filter((q) => !withAppt.has(q.id));
+    setPendingSchedule(filtered.map((q) => ({
       quote_id: q.id, tender_id: q.tender_id, supplier_id: q.supplier_id,
       material_nombre: tMap.get(q.tender_id) ?? "—",
-      supplier_nombre: sMap.get(q.supplier_id) ?? "—",
       aprobado_at: q.aprobado_at,
     })));
+    return filtered.map((q) => q.supplier_id);
   }, []);
 
 
@@ -92,15 +107,11 @@ function AppointmentsPage() {
     if (error) { toast.error(error.message); return; }
     const list = (data as Appointment[]) ?? [];
     setRows(list);
-    const ids = Array.from(new Set(list.map((a) => a.supplier_id)));
-    if (ids.length > 0) {
-      const { data: sup } = await supabase.from("profiles").select("id,nombre,apellido,empresa,estado").in("id", ids);
-      const map: Record<string, SupplierLite> = {};
-      ((sup as SupplierLite[]) ?? []).forEach((s) => { map[s.id] = s; });
-      setSuppliers(map);
-    }
-    await loadPendingSchedule();
-  }, [loadPendingSchedule]);
+    const pendingIds = await loadPendingSchedule();
+    const allIds = Array.from(new Set([...list.map((a) => a.supplier_id), ...pendingIds]));
+    const map = await loadSuppliersFor(allIds);
+    setSuppliers(map);
+  }, [loadPendingSchedule, loadSuppliersFor]);
 
   useEffect(() => { if (canManage) load(); }, [canManage, load]);
 
@@ -214,10 +225,20 @@ function AppointmentsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pendingSchedule.map((r) => (
+                  {pendingSchedule.map((r) => {
+                    const sup = suppliers[r.supplier_id];
+                    const nombre = sup ? `${sup.nombre} ${sup.apellido}`.trim() : "";
+                    return (
                     <TableRow key={r.quote_id}>
                       <TableCell className="font-medium">{r.material_nombre}</TableCell>
-                      <TableCell>{r.supplier_nombre}</TableCell>
+                      <TableCell>
+                        <div className="space-y-0.5">
+                          <div className="font-medium">{sup?.empresa || nombre || "—"}</div>
+                          {sup?.empresa && nombre && <div className="text-xs text-muted-foreground">{nombre}</div>}
+                          {sup?.telefono && <div className="text-xs text-muted-foreground">📞 <a href={`tel:${sup.telefono}`} className="hover:underline">{sup.telefono}</a></div>}
+                          {sup?.email && <div className="text-xs text-muted-foreground">✉️ <a href={`mailto:${sup.email}`} className="hover:underline">{sup.email}</a></div>}
+                        </div>
+                      </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {r.aprobado_at ? new Date(r.aprobado_at).toLocaleDateString("es-MX") : "—"}
                       </TableCell>
@@ -232,7 +253,8 @@ function AppointmentsPage() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))}
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>
@@ -316,20 +338,38 @@ function AppointmentsPage() {
       </Dialog>
       <Dialog open={!!scheduling} onOpenChange={(o) => { if (!o) setScheduling(null); }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Agendar cita con {scheduling?.supplier_nombre}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label>Fecha</Label><Input type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></div>
-              <div className="space-y-1.5"><Label>Hora</Label><Input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} /></div>
-            </div>
-            <div className="space-y-1.5"><Label>Lugar</Label><Input value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })} placeholder="Oficinas centrales, sala 3…" /></div>
-            <div className="space-y-1.5"><Label>Persona de contacto</Label><Input value={f.contacto} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label>Observaciones</Label><Textarea rows={2} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setScheduling(null)}>Cancelar</Button>
-            <Button onClick={saveSchedule} disabled={saving}>{saving ? "Guardando…" : "Agendar"}</Button>
-          </DialogFooter>
+          {(() => {
+            const sup = scheduling ? suppliers[scheduling.supplier_id] : undefined;
+            const nombre = sup ? `${sup.nombre} ${sup.apellido}`.trim() : "";
+            const titulo = sup?.empresa || nombre || "proveedor";
+            return (
+              <>
+                <DialogHeader><DialogTitle>Agendar cita con {titulo}</DialogTitle></DialogHeader>
+                {sup && (
+                  <div className="rounded-md border bg-muted/40 p-3 text-sm space-y-1">
+                    <div className="font-medium text-foreground">Datos del proveedor</div>
+                    <div><span className="text-muted-foreground">Empresa:</span> {sup.empresa || "—"}</div>
+                    <div><span className="text-muted-foreground">Contacto:</span> {nombre || "—"}</div>
+                    <div><span className="text-muted-foreground">Teléfono:</span> {sup.telefono ? <a href={`tel:${sup.telefono}`} className="hover:underline">{sup.telefono}</a> : "—"}</div>
+                    <div><span className="text-muted-foreground">Correo:</span> {sup.email ? <a href={`mailto:${sup.email}`} className="hover:underline">{sup.email}</a> : "—"}</div>
+                  </div>
+                )}
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5"><Label>Fecha</Label><Input type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></div>
+                    <div className="space-y-1.5"><Label>Hora</Label><Input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} /></div>
+                  </div>
+                  <div className="space-y-1.5"><Label>Lugar</Label><Input value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })} placeholder="Oficinas centrales, sala 3…" /></div>
+                  <div className="space-y-1.5"><Label>Persona de contacto</Label><Input value={f.contacto} onChange={(e) => setF({ ...f, contacto: e.target.value })} placeholder={nombre || undefined} /></div>
+                  <div className="space-y-1.5"><Label>Observaciones</Label><Textarea rows={2} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setScheduling(null)}>Cancelar</Button>
+                  <Button onClick={saveSchedule} disabled={saving}>{saving ? "Guardando…" : "Agendar"}</Button>
+                </DialogFooter>
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
     </div>
