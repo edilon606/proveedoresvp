@@ -228,24 +228,36 @@ function TenderDetailPage() {
 
       {isProveedor && (
         <Card>
-          <CardHeader><CardTitle>{myQuote ? "Tu cotización" : "Enviar cotización"}</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>{myQuote ? "Tu cotización" : "Enviar cotización"}</CardTitle>
+            {estado === "licitante" && (
+              <p className="text-xs text-muted-foreground">Cuenta: Licitante. Puedes enviar y editar tu cotización mientras la licitación siga abierta.</p>
+            )}
+            {estado === "aprobado" && (
+              <p className="text-xs text-muted-foreground">Cuenta: Proveedor Aprobado.</p>
+            )}
+          </CardHeader>
           <CardContent className="space-y-3">
-            {!isOpen && <p className="text-sm text-muted-foreground">La licitación ya no está abierta.</p>}
-            <div className="grid sm:grid-cols-3 gap-3">
-              <div className="space-y-1.5"><Label>Precio unitario</Label><Input type="number" step="0.0001" min="0" value={precioUnit} onChange={(e) => setPrecioUnit(e.target.value)} disabled={!isOpen} /></div>
-              <div className="space-y-1.5"><Label>Precio total</Label><Input type="number" step="0.01" min="0" value={precioTotal} onChange={(e) => setPrecioTotal(e.target.value)} disabled={!isOpen} /></div>
-              <div className="space-y-1.5"><Label>Tiempo de entrega (días)</Label><Input type="number" min="0" value={tiempo} onChange={(e) => setTiempo(e.target.value)} disabled={!isOpen} /></div>
+            {!canSubmitQuotes && (
+              <p className="text-sm text-destructive">Tu cuenta está inactiva y no puede enviar cotizaciones.</p>
+            )}
+            {canSubmitQuotes && !isOpen && <p className="text-sm text-muted-foreground">La licitación ya no está abierta.</p>}
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5"><Label>Precio unitario</Label><Input type="number" step="0.0001" min="0" value={precioUnit} onChange={(e) => setPrecioUnit(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
+              <div className="space-y-1.5"><Label>Precio total</Label><Input type="number" step="0.01" min="0" value={precioTotal} onChange={(e) => setPrecioTotal(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
+              <div className="space-y-1.5"><Label>Tiempo de entrega (días)</Label><Input type="number" min="0" value={tiempo} onChange={(e) => setTiempo(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
+              <div className="space-y-1.5"><Label>Vigencia de la cotización (días)</Label><Input type="number" min="1" value={vigencia} onChange={(e) => setVigencia(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
             </div>
-            <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={2} value={coment} onChange={(e) => setComent(e.target.value)} disabled={!isOpen} /></div>
+            <div className="space-y-1.5"><Label>Comentarios</Label><Textarea rows={2} value={coment} onChange={(e) => setComent(e.target.value)} disabled={!isOpen || !canSubmitQuotes} /></div>
             <div className="space-y-1.5">
               <Label>Archivo PDF (opcional)</Label>
-              <Input type="file" accept=".pdf,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={!isOpen} />
+              <Input type="file" accept=".pdf,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={!isOpen || !canSubmitQuotes} />
               {myQuote?.archivo_url && !file && (
                 <button type="button" onClick={() => openArchivo(myQuote.archivo_url!)} className="text-xs text-primary underline">Ver archivo actual</button>
               )}
             </div>
-            {isOpen && (
-              <Button onClick={submitQuote} disabled={saving}>{saving ? "Enviando…" : myQuote ? "Actualizar" : "Enviar cotización"}</Button>
+            {isOpen && canSubmitQuotes && (
+              <Button onClick={submitQuote} disabled={saving}>{saving ? "Enviando…" : myQuote ? "Actualizar cotización" : "Enviar Cotización"}</Button>
             )}
           </CardContent>
         </Card>
