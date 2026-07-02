@@ -178,6 +178,21 @@ function SupplierDetailPage() {
                 <PlayCircle className="h-4 w-4 mr-1.5" /> Reactivar como Licitante
               </Button>
             )}
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                if (!confirm("¿Estás seguro de eliminar este proveedor?")) return;
+                setActionLoading(true);
+                const { error } = await supabase.rpc("admin_delete_user", { _user_id: id });
+                setActionLoading(false);
+                if (error) { toast.error(error.message); return; }
+                toast.success("Proveedor eliminado");
+                navigate({ to: "/suppliers" });
+              }}
+              disabled={actionLoading}
+            >
+              <Trash2 className="h-4 w-4 mr-1.5" /> Eliminar proveedor
+            </Button>
             <p className="w-full text-xs text-muted-foreground">
               La promoción no crea un usuario nuevo: actualiza el mismo registro y conserva todo su historial de cotizaciones.
             </p>
