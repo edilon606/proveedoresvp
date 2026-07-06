@@ -113,7 +113,7 @@ function AuthPage() {
 
       await refresh();
       toast.success("Bienvenido");
-      navigate({ to: "/dashboard" });
+      navigate({ href: nextPath });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Error al iniciar sesión";
       toast.error(msg);
@@ -146,7 +146,7 @@ function AuthPage() {
         if (selectedCats.length === 0) throw new Error("Selecciona al menos una categoría");
       }
 
-      const redirectUrl = `${window.location.origin}/dashboard`;
+      const redirectUrl = `${window.location.origin}${nextPath}`;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password: pass,
@@ -176,7 +176,7 @@ function AuthPage() {
         } else {
           toast.success("Cuenta creada y aprobada. ¡Bienvenido!");
         }
-        navigate({ to: "/dashboard" });
+        navigate({ href: nextPath });
       } else {
         await supabase.auth.signOut();
         toast.success("Cuenta creada. Pendiente de aprobación por un administrador.");
