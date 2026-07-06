@@ -90,7 +90,7 @@ function SupplierDetailPage() {
       if (error) throw error;
       toast.success("Proveedor actualizado");
     } catch (err) {
-      const msg = err instanceof z.ZodError ? err.errors[0].message : err instanceof Error ? err.message : "Error";
+      const msg = err instanceof z.ZodError ? err.issues[0].message : err instanceof Error ? err.message : "Error";
       toast.error(msg);
     } finally {
       setSaving(false);

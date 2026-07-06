@@ -57,7 +57,7 @@ function CategoriesPage() {
       setOpen(false);
       await load();
     } catch (err) {
-      toast.error(err instanceof z.ZodError ? err.errors[0].message : err instanceof Error ? err.message : "Error");
+      toast.error(err instanceof z.ZodError ? err.issues[0].message : err instanceof Error ? err.message : "Error");
     } finally { setSaving(false); }
   };
 

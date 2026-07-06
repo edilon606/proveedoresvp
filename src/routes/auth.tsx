@@ -21,8 +21,18 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Inicia sesión o crea una cuenta en el sistema Compras." },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    next: typeof s.next === "string" ? s.next : undefined,
+  }),
   component: AuthPage,
 });
+
+function safeNext(next: string | undefined): string {
+  if (!next) return "/dashboard";
+  // same-origin relative path only
+  if (!next.startsWith("/") || next.startsWith("//")) return "/dashboard";
+  return next;
+}
 
 type Rol = "admin" | "compras" | "proveedor";
 
@@ -35,6 +45,8 @@ const STATUS_MESSAGES: Record<string, string> = {
 function AuthPage() {
   const navigate = useNavigate();
   const { refresh } = useAuth();
+  const { next } = Route.useSearch();
+  const nextPath = safeNext(next);
   const [tab, setTab] = useState<"login" | "register">("login");
 
   // Login state
@@ -101,7 +113,7 @@ function AuthPage() {
 
       await refresh();
       toast.success("Bienvenido");
-      navigate({ to: "/dashboard" });
+      window.location.assign(nextPath);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Error al iniciar sesión";
       toast.error(msg);
@@ -134,7 +146,7 @@ function AuthPage() {
         if (selectedCats.length === 0) throw new Error("Selecciona al menos una categoría");
       }
 
-      const redirectUrl = `${window.location.origin}/dashboard`;
+      const redirectUrl = `${window.location.origin}${nextPath}`;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password: pass,
@@ -164,7 +176,7 @@ function AuthPage() {
         } else {
           toast.success("Cuenta creada y aprobada. ¡Bienvenido!");
         }
-        navigate({ to: "/dashboard" });
+        window.location.assign(nextPath);
       } else {
         await supabase.auth.signOut();
         toast.success("Cuenta creada. Pendiente de aprobación por un administrador.");
@@ -172,7 +184,7 @@ function AuthPage() {
       }
     } catch (err) {
       if (err instanceof z.ZodError) {
-        toast.error(err.errors[0]?.message ?? "Datos inválidos");
+        toast.error(err.issues[0]?.message ?? "Datos inválidos");
       } else {
         const msg = err instanceof Error ? err.message : "Error al registrar";
         toast.error(msg);
