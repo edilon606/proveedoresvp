@@ -113,7 +113,7 @@ function AuthPage() {
 
       await refresh();
       toast.success("Bienvenido");
-      navigate({ href: nextPath });
+      window.location.assign(nextPath);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Error al iniciar sesión";
       toast.error(msg);
@@ -176,7 +176,7 @@ function AuthPage() {
         } else {
           toast.success("Cuenta creada y aprobada. ¡Bienvenido!");
         }
-        navigate({ href: nextPath });
+        window.location.assign(nextPath);
       } else {
         await supabase.auth.signOut();
         toast.success("Cuenta creada. Pendiente de aprobación por un administrador.");
