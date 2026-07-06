@@ -172,7 +172,7 @@ function AuthPage() {
       }
     } catch (err) {
       if (err instanceof z.ZodError) {
-        toast.error(err.errors[0]?.message ?? "Datos inválidos");
+        toast.error(err.issues[0]?.message ?? "Datos inválidos");
       } else {
         const msg = err instanceof Error ? err.message : "Error al registrar";
         toast.error(msg);

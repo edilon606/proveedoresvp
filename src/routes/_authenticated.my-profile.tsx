@@ -44,7 +44,7 @@ function MyProfile() {
       await refresh();
       toast.success("Datos actualizados");
     } catch (err) {
-      const msg = err instanceof z.ZodError ? err.errors[0].message : err instanceof Error ? err.message : "Error";
+      const msg = err instanceof z.ZodError ? err.issues[0].message : err instanceof Error ? err.message : "Error";
       toast.error(msg);
     } finally { setSaving(false); }
   };
@@ -60,7 +60,7 @@ function MyProfile() {
       toast.success("Contraseña actualizada");
       setPass(""); setPass2("");
     } catch (err) {
-      const msg = err instanceof z.ZodError ? err.errors[0].message : err instanceof Error ? err.message : "Error";
+      const msg = err instanceof z.ZodError ? err.issues[0].message : err instanceof Error ? err.message : "Error";
       toast.error(msg);
     } finally { setChangingPw(false); }
   };
