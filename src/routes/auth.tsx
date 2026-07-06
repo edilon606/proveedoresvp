@@ -45,6 +45,8 @@ const STATUS_MESSAGES: Record<string, string> = {
 function AuthPage() {
   const navigate = useNavigate();
   const { refresh } = useAuth();
+  const { next } = Route.useSearch();
+  const nextPath = safeNext(next);
   const [tab, setTab] = useState<"login" | "register">("login");
 
   // Login state
