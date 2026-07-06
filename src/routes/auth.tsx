@@ -21,8 +21,18 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Inicia sesión o crea una cuenta en el sistema Compras." },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    next: typeof s.next === "string" ? s.next : undefined,
+  }),
   component: AuthPage,
 });
+
+function safeNext(next: string | undefined): string {
+  if (!next) return "/dashboard";
+  // same-origin relative path only
+  if (!next.startsWith("/") || next.startsWith("//")) return "/dashboard";
+  return next;
+}
 
 type Rol = "admin" | "compras" | "proveedor";
 
