@@ -441,7 +441,8 @@ function PurchasesPage() {
               <Button onClick={save} disabled={saving}>{saving ? "Guardando…" : "Guardar"}</Button>
             </DialogFooter>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        </div>
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
