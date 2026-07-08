@@ -353,10 +353,15 @@ function PurchasesPage() {
           <h1 className="text-3xl font-semibold tracking-tight">Compras</h1>
           <p className="text-muted-foreground">Registro y control de compras de insumos</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={openNew}><Plus className="h-4 w-4 mr-1.5" /> Nueva compra</Button>
-          </DialogTrigger>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={exportExcel} disabled={exporting || !filtered || filtered.length === 0}>
+            <FileSpreadsheet className="h-4 w-4 mr-1.5" />
+            {exporting ? "Exportando…" : "Exportar a Excel"}
+          </Button>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={openNew}><Plus className="h-4 w-4 mr-1.5" /> Nueva compra</Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editing ? "Editar compra" : "Nueva compra"}</DialogTitle></DialogHeader>
             <div className="grid sm:grid-cols-2 gap-3">
