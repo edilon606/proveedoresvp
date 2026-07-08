@@ -14,7 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Plus, Pencil, Trash2, AlertTriangle, FileText, DollarSign, ShoppingCart, TrendingUp, Package, Truck } from "lucide-react";
+import { Plus, Pencil, Trash2, AlertTriangle, FileText, DollarSign, ShoppingCart, TrendingUp, Package, Truck, FileSpreadsheet } from "lucide-react";
+import ExcelJS from "exceljs";
 
 export const Route = createFileRoute("/_authenticated/purchases")({
   head: () => ({ meta: [{ title: "Compras" }] }),
