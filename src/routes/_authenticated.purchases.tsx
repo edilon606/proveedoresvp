@@ -14,7 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Plus, Pencil, Trash2, AlertTriangle, FileText, DollarSign, ShoppingCart, TrendingUp, Package, Truck } from "lucide-react";
+import { Plus, Pencil, Trash2, AlertTriangle, FileText, DollarSign, ShoppingCart, TrendingUp, Package, Truck, FileDown } from "lucide-react";
+import * as XLSX from "xlsx";
 
 export const Route = createFileRoute("/_authenticated/purchases")({
   head: () => ({ meta: [{ title: "Compras" }] }),
@@ -259,6 +260,89 @@ function PurchasesPage() {
     window.open(data.signedUrl, "_blank");
   };
 
+  const exportExcel = async () => {
+    try {
+      if (!filtered || filtered.length === 0) {
+        toast.error("No hay compras para exportar");
+        return;
+      }
+      // fetch buyer names
+      const buyerIds = Array.from(new Set(filtered.map((r) => r.buyer_id).filter(Boolean)));
+      let buyerMap: Record<string, string> = {};
+      if (buyerIds.length) {
+        const { data: profs } = await supabase
+          .from("profiles")
+          .select("id,nombre,apellido")
+          .in("id", buyerIds);
+        buyerMap = Object.fromEntries(
+          ((profs as { id: string; nombre: string | null; apellido: string | null }[]) ?? []).map(
+            (p) => [p.id, `${p.nombre ?? ""} ${p.apellido ?? ""}`.trim()]
+          )
+        );
+      }
+
+      const rowsOut = filtered.map((r) => ({
+        Fecha: r.fecha_compra ? new Date(r.fecha_compra + "T00:00:00") : null,
+        Departamento: deptName(r.department_id),
+        Insumo: matName(r.material_id),
+        Proveedor: supName(r.supplier_id),
+        Cantidad: Number(r.cantidad),
+        Unidad: r.unidad,
+        "Precio Total": Number(r.precio_total),
+        "Días de Abasto": r.dias_abasto,
+        Factura: r.factura_url ? "Sí" : "No",
+        Usuario: buyerMap[r.buyer_id] || "",
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rowsOut, { cellDates: true });
+      const range = XLSX.utils.decode_range(ws["!ref"] as string);
+
+      // header bold
+      for (let c = range.s.c; c <= range.e.c; c++) {
+        const addr = XLSX.utils.encode_cell({ r: 0, c });
+        const cell = ws[addr];
+        if (cell) cell.s = { font: { bold: true } };
+      }
+
+      // formats: Fecha (col 0), Precio Total (col 6)
+      for (let r = 1; r <= range.e.r; r++) {
+        const fechaCell = ws[XLSX.utils.encode_cell({ r, c: 0 })];
+        if (fechaCell) fechaCell.z = "yyyy-mm-dd";
+        const totalCell = ws[XLSX.utils.encode_cell({ r, c: 6 })];
+        if (totalCell) totalCell.z = '"$"#,##0.00" MXN"';
+      }
+
+      // column widths
+      const headers = Object.keys(rowsOut[0]);
+      ws["!cols"] = headers.map((h) => {
+        const maxLen = Math.max(
+          h.length,
+          ...rowsOut.map((r) => {
+            const v = (r as Record<string, unknown>)[h];
+            if (v == null) return 0;
+            if (v instanceof Date) return 10;
+            return String(v).length;
+          })
+        );
+        return { wch: Math.min(maxLen + 2, 40) };
+      });
+
+      ws["!freeze"] = { xSplit: 0, ySplit: 1 };
+      ws["!frozen"] = { rows: 1 };
+      // xlsx uses !freeze via workbook views; set via worksheet
+      (ws as unknown as { "!views"?: unknown[] })["!views"] = [{ ySplit: 1 }];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Compras");
+      const today = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `compras_${today}.xlsx`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Error al exportar";
+      toast.error(msg);
+    }
+  };
+
+
   const dashboardCards = [
     { label: "Gastado este mes", value: money(stats?.total_mes), icon: DollarSign, color: "text-primary" },
     { label: "Gastado este año", value: money(stats?.total_anio), icon: TrendingUp, color: "text-success" },
@@ -274,10 +358,14 @@ function PurchasesPage() {
           <h1 className="text-3xl font-semibold tracking-tight">Compras</h1>
           <p className="text-muted-foreground">Registro y control de compras de insumos</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={openNew}><Plus className="h-4 w-4 mr-1.5" /> Nueva compra</Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={exportExcel}>
+            <FileDown className="h-4 w-4 mr-1.5" /> Exportar a Excel
+          </Button>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={openNew}><Plus className="h-4 w-4 mr-1.5" /> Nueva compra</Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editing ? "Editar compra" : "Nueva compra"}</DialogTitle></DialogHeader>
             <div className="grid sm:grid-cols-2 gap-3">
@@ -357,7 +445,8 @@ function PurchasesPage() {
               <Button onClick={save} disabled={saving}>{saving ? "Guardando…" : "Guardar"}</Button>
             </DialogFooter>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        </div>
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
