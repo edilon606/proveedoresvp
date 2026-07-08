@@ -14,8 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Plus, Pencil, Trash2, AlertTriangle, FileText, DollarSign, ShoppingCart, TrendingUp, Package, Truck, FileSpreadsheet } from "lucide-react";
-import ExcelJS from "exceljs";
+import { Plus, Pencil, Trash2, AlertTriangle, FileText, DollarSign, ShoppingCart, TrendingUp, Package, Truck } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/purchases")({
   head: () => ({ meta: [{ title: "Compras" }] }),
@@ -260,84 +259,6 @@ function PurchasesPage() {
     window.open(data.signedUrl, "_blank");
   };
 
-  const [exporting, setExporting] = useState(false);
-  const exportExcel = async () => {
-    if (!filtered || filtered.length === 0) {
-      toast.error("No hay compras para exportar con los filtros actuales");
-      return;
-    }
-    setExporting(true);
-    try {
-      const buyerIds = Array.from(new Set(filtered.map((r) => r.buyer_id).filter(Boolean)));
-      const buyerMap = new Map<string, string>();
-      if (buyerIds.length > 0) {
-        const { data: profs } = await supabase
-          .from("profiles")
-          .select("id,nombre,apellido,email")
-          .in("id", buyerIds);
-        (profs ?? []).forEach((p) => {
-          const name = `${p.nombre ?? ""} ${p.apellido ?? ""}`.trim() || p.email || "";
-          buyerMap.set(p.id, name);
-        });
-      }
-
-      const wb = new ExcelJS.Workbook();
-      const ws = wb.addWorksheet("Compras");
-      ws.columns = [
-        { header: "Fecha", key: "fecha", width: 12 },
-        { header: "Departamento", key: "departamento", width: 22 },
-        { header: "Insumo", key: "insumo", width: 28 },
-        { header: "Proveedor", key: "proveedor", width: 28 },
-        { header: "Cantidad", key: "cantidad", width: 12 },
-        { header: "Unidad", key: "unidad", width: 10 },
-        { header: "Precio Total", key: "precio_total", width: 16 },
-        { header: "Días de Abasto", key: "dias_abasto", width: 14 },
-        { header: "Factura", key: "factura", width: 14 },
-        { header: "Registró", key: "registro", width: 24 },
-      ];
-      const header = ws.getRow(1);
-      header.font = { bold: true };
-      header.alignment = { vertical: "middle", horizontal: "left" };
-      ws.views = [{ state: "frozen", ySplit: 1 }];
-
-      filtered.forEach((p) => {
-        ws.addRow({
-          fecha: p.fecha_compra ? new Date(p.fecha_compra + "T00:00:00") : null,
-          departamento: deptName(p.department_id),
-          insumo: matName(p.material_id),
-          proveedor: supName(p.supplier_id),
-          cantidad: Number(p.cantidad),
-          unidad: p.unidad,
-          precio_total: Number(p.precio_total),
-          dias_abasto: p.dias_abasto,
-          factura: p.factura_url ? "Sí" : "No",
-          registro: buyerMap.get(p.buyer_id) ?? "",
-        });
-      });
-
-      ws.getColumn("fecha").numFmt = "yyyy-mm-dd";
-      ws.getColumn("precio_total").numFmt = '"$"#,##0.00" MXN"';
-      ws.getColumn("cantidad").numFmt = "#,##0.###";
-
-      const buf = await wb.xlsx.writeBuffer();
-      const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-      const url = URL.createObjectURL(blob);
-      const today = new Date().toISOString().slice(0, 10);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `compras_${today}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      toast.success(`Exportadas ${filtered.length} compras`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Error al exportar");
-    } finally {
-      setExporting(false);
-    }
-  };
-
   const dashboardCards = [
     { label: "Gastado este mes", value: money(stats?.total_mes), icon: DollarSign, color: "text-primary" },
     { label: "Gastado este año", value: money(stats?.total_anio), icon: TrendingUp, color: "text-success" },
@@ -353,15 +274,10 @@ function PurchasesPage() {
           <h1 className="text-3xl font-semibold tracking-tight">Compras</h1>
           <p className="text-muted-foreground">Registro y control de compras de insumos</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={exportExcel} disabled={exporting || !filtered || filtered.length === 0}>
-            <FileSpreadsheet className="h-4 w-4 mr-1.5" />
-            {exporting ? "Exportando…" : "Exportar a Excel"}
-          </Button>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={openNew}><Plus className="h-4 w-4 mr-1.5" /> Nueva compra</Button>
-            </DialogTrigger>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={openNew}><Plus className="h-4 w-4 mr-1.5" /> Nueva compra</Button>
+          </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editing ? "Editar compra" : "Nueva compra"}</DialogTitle></DialogHeader>
             <div className="grid sm:grid-cols-2 gap-3">
@@ -441,8 +357,7 @@ function PurchasesPage() {
               <Button onClick={save} disabled={saving}>{saving ? "Guardando…" : "Guardar"}</Button>
             </DialogFooter>
           </DialogContent>
-          </Dialog>
-        </div>
+        </Dialog>
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
