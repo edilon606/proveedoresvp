@@ -401,13 +401,55 @@ function TenderDetailPage() {
     await load();
   };
 
-  const awardTo = async (q: Quote) => {
-    if (!tender) return;
-    if (!confirm(`¿Adjudicar a ${supplierLabel(q.supplier_id)}?`)) return;
-    const { error } = await supabase.rpc("award_tender", { _tender_id: tender.id, _quote_id: q.id });
-    if (error) { toast.error(error.message); return; }
+  // Justification dialog state (when awarded quote is not the cheapest)
+  const [awardTarget, setAwardTarget] = useState<Quote | null>(null);
+  const [awardMotivo, setAwardMotivo] = useState("");
+  const [awardBusy, setAwardBusy] = useState(false);
+  const [awardLowest, setAwardLowest] = useState<{ price: number; supplier: string } | null>(null);
+
+  const doAward = async (q: Quote, justificacion: string | null) => {
+    if (!tender) return { ok: false as const };
+    setAwardBusy(true);
+    const { error } = await supabase.rpc("award_tender", {
+      _tender_id: tender.id,
+      _quote_id: q.id,
+      _justificacion: justificacion,
+    });
+    setAwardBusy(false);
+    if (error) {
+      if (error.message?.includes("JUSTIFICACION_REQUERIDA")) {
+        return { ok: false as const, needJustification: true };
+      }
+      toast.error(error.message);
+      return { ok: false as const };
+    }
     toast.success("Licitación adjudicada");
     await load();
+    return { ok: true as const };
+  };
+
+  const awardTo = async (q: Quote) => {
+    if (!tender) return;
+    // Compute lowest-priced quote locally to decide whether to ask for justification
+    const cheapest = quotes.reduce<Quote | null>((min, cur) =>
+      !min || cur.precio_total < min.precio_total ? cur : min, null);
+    const isCheapest = !cheapest || cheapest.id === q.id || cheapest.precio_total >= q.precio_total;
+    if (!isCheapest && cheapest) {
+      setAwardTarget(q);
+      setAwardMotivo("");
+      setAwardLowest({ price: cheapest.precio_total, supplier: supplierLabel(cheapest.supplier_id) });
+      return;
+    }
+    if (!confirm(`¿Adjudicar a ${supplierLabel(q.supplier_id)}?`)) return;
+    await doAward(q, null);
+  };
+
+  const submitJustification = async () => {
+    if (!awardTarget) return;
+    const motivo = awardMotivo.trim();
+    if (!motivo) { toast.error("Debes capturar el motivo de la decisión"); return; }
+    const res = await doAward(awardTarget, motivo);
+    if (res.ok) { setAwardTarget(null); setAwardMotivo(""); setAwardLowest(null); }
   };
 
   const closeTender = async () => {
