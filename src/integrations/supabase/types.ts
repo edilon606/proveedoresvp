@@ -177,6 +177,47 @@ export type Database = {
         }
         Relationships: []
       }
+      purchase_reschedules: {
+        Row: {
+          created_at: string
+          created_by: string
+          fecha_anterior: string
+          fecha_nueva: string
+          id: string
+          motivo: string
+          motivo_detalle: string | null
+          purchase_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          fecha_anterior: string
+          fecha_nueva: string
+          id?: string
+          motivo: string
+          motivo_detalle?: string | null
+          purchase_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          fecha_anterior?: string
+          fecha_nueva?: string
+          id?: string
+          motivo?: string
+          motivo_detalle?: string | null
+          purchase_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_reschedules_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       purchases: {
         Row: {
           buyer_id: string
@@ -185,13 +226,21 @@ export type Database = {
           created_at: string
           department_id: string
           dias_abasto: number
+          estado_pedido: Database["public"]["Enums"]["purchase_status"]
+          factura_uploaded_at: string | null
+          factura_uploaded_by: string | null
           factura_url: string | null
           fecha_compra: string
+          fecha_entrega_comprometida: string | null
+          fecha_entrega_original: string | null
+          fecha_entrega_real: string | null
           id: string
           material_id: string
           observaciones: string | null
           precio_total: number
           precio_unitario: number
+          received_at: string | null
+          received_by: string | null
           supplier_id: string
           unidad: string
         }
@@ -202,13 +251,21 @@ export type Database = {
           created_at?: string
           department_id: string
           dias_abasto: number
+          estado_pedido?: Database["public"]["Enums"]["purchase_status"]
+          factura_uploaded_at?: string | null
+          factura_uploaded_by?: string | null
           factura_url?: string | null
           fecha_compra: string
+          fecha_entrega_comprometida?: string | null
+          fecha_entrega_original?: string | null
+          fecha_entrega_real?: string | null
           id?: string
           material_id: string
           observaciones?: string | null
           precio_total: number
           precio_unitario: number
+          received_at?: string | null
+          received_by?: string | null
           supplier_id: string
           unidad: string
         }
@@ -219,13 +276,21 @@ export type Database = {
           created_at?: string
           department_id?: string
           dias_abasto?: number
+          estado_pedido?: Database["public"]["Enums"]["purchase_status"]
+          factura_uploaded_at?: string | null
+          factura_uploaded_by?: string | null
           factura_url?: string | null
           fecha_compra?: string
+          fecha_entrega_comprometida?: string | null
+          fecha_entrega_original?: string | null
+          fecha_entrega_real?: string | null
           id?: string
           material_id?: string
           observaciones?: string | null
           precio_total?: number
           precio_unitario?: number
+          received_at?: string | null
+          received_by?: string | null
           supplier_id?: string
           unidad?: string
         }
@@ -1036,6 +1101,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      reschedule_pedido: {
+        Args: {
+          _fecha_nueva: string
+          _motivo: string
+          _motivo_detalle?: string
+          _purchase_id: string
+        }
+        Returns: undefined
+      }
       schedule_appointment: {
         Args: {
           _contacto: string
@@ -1081,6 +1155,11 @@ export type Database = {
         | "reagendada"
         | "realizada"
         | "cancelada"
+      purchase_status:
+        | "pendiente_entrega"
+        | "reprogramado"
+        | "entregado"
+        | "facturado"
       recommendation_status: "pendiente" | "aprobada" | "rechazada"
       requirement_type:
         | "texto"
@@ -1229,6 +1308,12 @@ export const Constants = {
         "reagendada",
         "realizada",
         "cancelada",
+      ],
+      purchase_status: [
+        "pendiente_entrega",
+        "reprogramado",
+        "entregado",
+        "facturado",
       ],
       recommendation_status: ["pendiente", "aprobada", "rechazada"],
       requirement_type: [

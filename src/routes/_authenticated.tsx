@@ -79,7 +79,7 @@ function AuthLayout() {
                 </Link>
                 <Link to="/purchases">
                   <Button variant={location.pathname.startsWith("/purchases") ? "secondary" : "ghost"} size="sm">
-                    <Receipt className="h-4 w-4 mr-1.5" /> Compras
+                    <Receipt className="h-4 w-4 mr-1.5" /> Pedidos
                   </Button>
                 </Link>
               </>
