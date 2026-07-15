@@ -404,6 +404,108 @@ export type Database = {
           },
         ]
       }
+      tender_award_justifications: {
+        Row: {
+          awarded_price: number
+          awarded_quote_id: string
+          awarded_supplier_id: string
+          created_at: string
+          created_by: string
+          id: string
+          lowest_price: number
+          lowest_quote_id: string
+          lowest_supplier_id: string
+          motivo: string
+          price_difference: number
+          tender_id: string
+        }
+        Insert: {
+          awarded_price: number
+          awarded_quote_id: string
+          awarded_supplier_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          lowest_price: number
+          lowest_quote_id: string
+          lowest_supplier_id: string
+          motivo: string
+          price_difference: number
+          tender_id: string
+        }
+        Update: {
+          awarded_price?: number
+          awarded_quote_id?: string
+          awarded_supplier_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          lowest_price?: number
+          lowest_quote_id?: string
+          lowest_supplier_id?: string
+          motivo?: string
+          price_difference?: number
+          tender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tender_award_justifications_awarded_quote_id_fkey"
+            columns: ["awarded_quote_id"]
+            isOneToOne: false
+            referencedRelation: "tender_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tender_award_justifications_lowest_quote_id_fkey"
+            columns: ["lowest_quote_id"]
+            isOneToOne: false
+            referencedRelation: "tender_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tender_award_justifications_tender_id_fkey"
+            columns: ["tender_id"]
+            isOneToOne: true
+            referencedRelation: "tenders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tender_award_replies: {
+        Row: {
+          author_id: string
+          created_at: string
+          evidencia_url: string | null
+          id: string
+          justification_id: string
+          mensaje: string
+        }
+        Insert: {
+          author_id: string
+          created_at?: string
+          evidencia_url?: string | null
+          id?: string
+          justification_id: string
+          mensaje: string
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          evidencia_url?: string | null
+          id?: string
+          justification_id?: string
+          mensaje?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tender_award_replies_justification_id_fkey"
+            columns: ["justification_id"]
+            isOneToOne: true
+            referencedRelation: "tender_award_justifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tender_history: {
         Row: {
           actor_id: string | null
@@ -787,7 +889,7 @@ export type Database = {
       }
       approve_recommendation: { Args: { _quote_id: string }; Returns: string }
       award_tender: {
-        Args: { _quote_id: string; _tender_id: string }
+        Args: { _justificacion?: string; _quote_id: string; _tender_id: string }
         Returns: undefined
       }
       cancel_appointment: {
