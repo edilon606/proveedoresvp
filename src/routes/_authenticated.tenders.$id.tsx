@@ -1000,3 +1000,132 @@ function QuoteFicha({ q, supplier }: { q: Quote; supplier: SupplierLite | undefi
     </div>
   );
 }
+
+interface AwardJustification {
+  id: string; tender_id: string; awarded_price: number; lowest_price: number;
+  price_difference: number; motivo: string; created_by: string; created_at: string;
+  lowest_supplier_id: string; awarded_supplier_id: string;
+}
+interface AwardReply {
+  id: string; justification_id: string; author_id: string;
+  mensaje: string; evidencia_url: string | null; created_at: string;
+}
+
+function AwardConversation({ tenderId, canManage, currentUserId }: { tenderId: string; canManage: boolean; currentUserId: string | null }) {
+  const [just, setJust] = useState<AwardJustification | null>(null);
+  const [reply, setReply] = useState<AwardReply | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data: j } = await supabase
+      .from("tender_award_justifications")
+      .select("*").eq("tender_id", tenderId).maybeSingle();
+    setJust((j as AwardJustification | null) ?? null);
+    if (j) {
+      const { data: r } = await supabase
+        .from("tender_award_replies")
+        .select("*").eq("justification_id", (j as AwardJustification).id).maybeSingle();
+      setReply((r as AwardReply | null) ?? null);
+    } else {
+      setReply(null);
+    }
+    setLoading(false);
+  }, [tenderId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (loading || !just) return null;
+  const isAffectedSupplier = currentUserId && just.lowest_supplier_id === currentUserId;
+  if (!canManage && !isAffectedSupplier) return null;
+
+  const openEvidencia = async (path: string) => {
+    const { data, error } = await supabase.storage.from("cotizaciones").createSignedUrl(path, 60);
+    if (error || !data) { toast.error(error?.message ?? "No se pudo abrir"); return; }
+    window.open(data.signedUrl, "_blank");
+  };
+
+  const sendReply = async () => {
+    if (!currentUserId || !just) return;
+    const text = msg.trim();
+    if (!text) { toast.error("Escribe tu respuesta"); return; }
+    setSending(true);
+    try {
+      let evidencia_url: string | null = null;
+      if (file) {
+        const ext = file.name.split(".").pop() ?? "bin";
+        const path = `award-replies/${just.id}/${currentUserId}-${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("cotizaciones").upload(path, file, { upsert: false });
+        if (upErr) throw upErr;
+        evidencia_url = path;
+      }
+      const { error } = await supabase.from("tender_award_replies").insert({
+        justification_id: just.id, author_id: currentUserId, mensaje: text, evidencia_url,
+      });
+      if (error) throw error;
+      toast.success("Respuesta enviada");
+      setMsg(""); setFile(null);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo enviar la respuesta");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /> Conversación — Derecho de réplica</CardTitle>
+        <p className="text-sm text-muted-foreground">Justificación de la selección y respuesta del licitante afectado. Los mensajes no se pueden editar ni eliminar.</p>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="rounded-md border p-3 bg-warning/5 space-y-2">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="text-sm font-medium flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning" /> Justificación de Compras</div>
+            <div className="text-xs text-muted-foreground">{new Date(just.created_at).toLocaleString("es-MX")}</div>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-2 text-xs">
+            <div><div className="text-muted-foreground">Precio ganador</div><div className="font-medium">{money(just.awarded_price)}</div></div>
+            <div><div className="text-muted-foreground">Precio más bajo recibido</div><div className="font-medium">{money(just.lowest_price)}</div></div>
+            <div><div className="text-muted-foreground">Diferencia</div><div className="font-medium text-warning">{money(just.price_difference)}</div></div>
+          </div>
+          <div className="text-sm whitespace-pre-wrap">{just.motivo}</div>
+        </div>
+
+        {reply ? (
+          <div className="rounded-md border p-3 bg-primary/5 space-y-2">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="text-sm font-medium">Respuesta del licitante</div>
+              <div className="text-xs text-muted-foreground">{new Date(reply.created_at).toLocaleString("es-MX")}</div>
+            </div>
+            <div className="text-sm whitespace-pre-wrap">{reply.mensaje}</div>
+            {reply.evidencia_url && (
+              <Button size="sm" variant="outline" onClick={() => openEvidencia(reply.evidencia_url!)}>
+                <FileText className="h-4 w-4 mr-1.5" /> Ver evidencia
+              </Button>
+            )}
+          </div>
+        ) : isAffectedSupplier ? (
+          <div className="rounded-md border p-3 space-y-2">
+            <Label htmlFor="reply-msg">Tu respuesta (solo puedes responder una vez)</Label>
+            <Textarea id="reply-msg" rows={4} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Escribe tu comentario…" />
+            <div className="space-y-1">
+              <Label className="text-xs">Evidencia (opcional)</Label>
+              <Input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </div>
+            <div className="flex justify-end">
+              <Button onClick={sendReply} disabled={sending || !msg.trim()}>{sending ? "Enviando…" : "Enviar respuesta"}</Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">El licitante afectado aún no ha respondido.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
