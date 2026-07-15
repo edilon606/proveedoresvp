@@ -410,11 +410,11 @@ function TenderDetailPage() {
   const doAward = async (q: Quote, justificacion: string | null) => {
     if (!tender) return { ok: false as const };
     setAwardBusy(true);
-    const { error } = await supabase.rpc("award_tender", {
-      _tender_id: tender.id,
-      _quote_id: q.id,
-      _justificacion: justificacion,
-    });
+    const args: { _tender_id: string; _quote_id: string; _justificacion?: string } = {
+      _tender_id: tender.id, _quote_id: q.id,
+    };
+    if (justificacion) args._justificacion = justificacion;
+    const { error } = await supabase.rpc("award_tender", args);
     setAwardBusy(false);
     if (error) {
       if (error.message?.includes("JUSTIFICACION_REQUERIDA")) {
