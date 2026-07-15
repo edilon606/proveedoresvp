@@ -379,7 +379,7 @@ function PurchasesPage() {
           _fecha_nueva: nuevaFecha,
           _motivo: motivoRetraso,
           _motivo_detalle: motivoDetalle.trim() || undefined,
-        });
+        } as { _purchase_id: string; _fecha_nueva: string; _motivo: string; _motivo_detalle?: string });
         if (error) throw error;
         toast.success("Pedido reprogramado");
         setRecepcionPedido(null);
