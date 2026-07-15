@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Clock, ShoppingBag, Truck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Users, Clock, ShoppingBag, Truck, MessageSquare, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Compras" }] }),
@@ -18,7 +19,12 @@ function Dashboard() {
 
   if (profile.rol === "admin") return <AdminDashboard />;
   if (profile.rol === "compras") return <SimpleWelcome titulo="Bienvenido al portal de Compras" subtitulo="Aquí gestionarás las operaciones de tu área." />;
-  return <SimpleWelcome titulo="Bienvenido proveedor" subtitulo={`Empresa: ${profile.empresa ?? "-"}`} />;
+  return (
+    <div className="space-y-6">
+      <SimpleWelcome titulo="Bienvenido proveedor" subtitulo={`Empresa: ${profile.empresa ?? "-"}`} />
+      <SupplierAwardMessages supplierId={profile.id} />
+    </div>
+  );
 }
 
 function SimpleWelcome({ titulo, subtitulo }: { titulo: string; subtitulo: string }) {
@@ -27,6 +33,95 @@ function SimpleWelcome({ titulo, subtitulo }: { titulo: string; subtitulo: strin
       <h1 className="text-3xl font-semibold tracking-tight">{titulo}</h1>
       <p className="text-muted-foreground">{subtitulo}</p>
     </div>
+  );
+}
+
+interface AwardMsg {
+  id: string; tender_id: string; awarded_price: number; lowest_price: number;
+  price_difference: number; motivo: string; created_at: string;
+  material_nombre: string | null;
+  hasReply: boolean;
+}
+
+const money = (n: number | null | undefined) =>
+  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(n ?? 0));
+
+function SupplierAwardMessages({ supplierId }: { supplierId: string }) {
+  const [items, setItems] = useState<AwardMsg[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      setLoading(true);
+      const { data: js } = await supabase
+        .from("tender_award_justifications")
+        .select("id, tender_id, awarded_price, lowest_price, price_difference, motivo, created_at")
+        .eq("lowest_supplier_id", supplierId)
+        .order("created_at", { ascending: false });
+      const list = (js ?? []) as Array<Omit<AwardMsg, "material_nombre" | "hasReply">>;
+      if (list.length === 0) { setItems([]); setLoading(false); return; }
+      const tenderIds = list.map((r) => r.tender_id);
+      const justIds = list.map((r) => r.id);
+      const [{ data: tenders }, { data: replies }] = await Promise.all([
+        supabase.from("tenders").select("id, material_id").in("id", tenderIds),
+        supabase.from("tender_award_replies").select("justification_id").in("justification_id", justIds),
+      ]);
+      const materialIds = Array.from(new Set((tenders ?? []).map((t) => t.material_id)));
+      const { data: materials } = materialIds.length
+        ? await supabase.from("materials").select("id, nombre").in("id", materialIds)
+        : { data: [] as { id: string; nombre: string }[] };
+      const matById: Record<string, string> = {};
+      (materials ?? []).forEach((m) => { matById[m.id] = m.nombre; });
+      const tenderMat: Record<string, string | null> = {};
+      (tenders ?? []).forEach((t) => { tenderMat[t.id] = matById[t.material_id] ?? null; });
+      const repliedIds = new Set((replies ?? []).map((r) => r.justification_id));
+      setItems(list.map((r) => ({
+        ...r,
+        material_nombre: tenderMat[r.tender_id] ?? null,
+        hasReply: repliedIds.has(r.id),
+      })));
+      setLoading(false);
+    })();
+  }, [supplierId]);
+
+  if (loading) return null;
+  if (items.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /> Mensajes de Licitaciones</CardTitle>
+        <p className="text-sm text-muted-foreground">Licitaciones en las que tu oferta fue la más económica pero no resultó adjudicada.</p>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {items.map((m) => (
+          <div key={m.id} className="rounded-md border p-3 space-y-2">
+            <div className="flex items-start justify-between gap-2 flex-wrap">
+              <div>
+                <div className="font-medium">{m.material_nombre ?? "Licitación"}</div>
+                <div className="text-xs text-muted-foreground">{new Date(m.created_at).toLocaleString("es-MX")}</div>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 text-warning px-2 py-0.5 text-xs font-medium">
+                <AlertTriangle className="h-3 w-3" /> No fuiste seleccionado
+              </span>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-2 text-xs">
+              <div><div className="text-muted-foreground">Tu precio (más bajo)</div><div className="font-medium">{money(m.lowest_price)}</div></div>
+              <div><div className="text-muted-foreground">Precio ganador</div><div className="font-medium">{money(m.awarded_price)}</div></div>
+              <div><div className="text-muted-foreground">Diferencia</div><div className="font-medium text-warning">{money(m.price_difference)}</div></div>
+            </div>
+            <div className="text-sm"><span className="text-muted-foreground">Motivo registrado por Compras: </span><span className="whitespace-pre-wrap">{m.motivo}</span></div>
+            <div className="flex justify-end">
+              <Link to="/tenders/$id" params={{ id: m.tender_id }}>
+                <Button size="sm" variant={m.hasReply ? "outline" : "default"}>
+                  {m.hasReply ? "Ver conversación" : "Responder"}
+                </Button>
+              </Link>
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
 

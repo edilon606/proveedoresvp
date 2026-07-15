@@ -14,7 +14,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Star, Award, X, FileText, Image as ImageIcon, Plus, Trash2, ListChecks, Save, Mail, Phone, Building2, User as UserIcon, Calendar, Maximize2 } from "lucide-react";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ArrowLeft, Star, Award, X, FileText, Image as ImageIcon, Plus, Trash2, ListChecks, Save, Mail, Phone, Building2, User as UserIcon, Calendar, Maximize2, MessageSquare, AlertTriangle } from "lucide-react";
 import { REQ_TYPE_LABEL, type RequirementType } from "@/lib/tender-requirements";
 
 export const Route = createFileRoute("/_authenticated/tenders/$id")({
@@ -400,13 +401,55 @@ function TenderDetailPage() {
     await load();
   };
 
-  const awardTo = async (q: Quote) => {
-    if (!tender) return;
-    if (!confirm(`¿Adjudicar a ${supplierLabel(q.supplier_id)}?`)) return;
-    const { error } = await supabase.rpc("award_tender", { _tender_id: tender.id, _quote_id: q.id });
-    if (error) { toast.error(error.message); return; }
+  // Justification dialog state (when awarded quote is not the cheapest)
+  const [awardTarget, setAwardTarget] = useState<Quote | null>(null);
+  const [awardMotivo, setAwardMotivo] = useState("");
+  const [awardBusy, setAwardBusy] = useState(false);
+  const [awardLowest, setAwardLowest] = useState<{ price: number; supplier: string } | null>(null);
+
+  const doAward = async (q: Quote, justificacion: string | null) => {
+    if (!tender) return { ok: false as const };
+    setAwardBusy(true);
+    const args: { _tender_id: string; _quote_id: string; _justificacion?: string } = {
+      _tender_id: tender.id, _quote_id: q.id,
+    };
+    if (justificacion) args._justificacion = justificacion;
+    const { error } = await supabase.rpc("award_tender", args);
+    setAwardBusy(false);
+    if (error) {
+      if (error.message?.includes("JUSTIFICACION_REQUERIDA")) {
+        return { ok: false as const, needJustification: true };
+      }
+      toast.error(error.message);
+      return { ok: false as const };
+    }
     toast.success("Licitación adjudicada");
     await load();
+    return { ok: true as const };
+  };
+
+  const awardTo = async (q: Quote) => {
+    if (!tender) return;
+    // Compute lowest-priced quote locally to decide whether to ask for justification
+    const cheapest = quotes.reduce<Quote | null>((min, cur) =>
+      !min || cur.precio_total < min.precio_total ? cur : min, null);
+    const isCheapest = !cheapest || cheapest.id === q.id || cheapest.precio_total >= q.precio_total;
+    if (!isCheapest && cheapest) {
+      setAwardTarget(q);
+      setAwardMotivo("");
+      setAwardLowest({ price: cheapest.precio_total, supplier: supplierLabel(cheapest.supplier_id) });
+      return;
+    }
+    if (!confirm(`¿Adjudicar a ${supplierLabel(q.supplier_id)}?`)) return;
+    await doAward(q, null);
+  };
+
+  const submitJustification = async () => {
+    if (!awardTarget) return;
+    const motivo = awardMotivo.trim();
+    if (!motivo) { toast.error("Debes capturar el motivo de la decisión"); return; }
+    const res = await doAward(awardTarget, motivo);
+    if (res.ok) { setAwardTarget(null); setAwardMotivo(""); setAwardLowest(null); }
   };
 
   const closeTender = async () => {
@@ -745,6 +788,40 @@ function TenderDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      <AwardConversation tenderId={tender.id} canManage={canManage} currentUserId={profile?.id ?? null} />
+
+      <Dialog open={!!awardTarget} onOpenChange={(o) => { if (!o) { setAwardTarget(null); setAwardMotivo(""); setAwardLowest(null); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-warning" /> Justificación de selección</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              Se detectó que existe una cotización con un precio menor. Es obligatorio justificar por qué se seleccionó otra propuesta.
+            </p>
+            {awardLowest && awardTarget && (
+              <div className="rounded-md border p-3 bg-muted/30 space-y-1 text-xs">
+                <div><span className="text-muted-foreground">Adjudicación propuesta:</span> <span className="font-medium">{supplierLabel(awardTarget.supplier_id)} — {money(awardTarget.precio_total)}</span></div>
+                <div><span className="text-muted-foreground">Oferta más económica:</span> <span className="font-medium">{awardLowest.supplier} — {money(awardLowest.price)}</span></div>
+                <div><span className="text-muted-foreground">Diferencia:</span> <span className="font-medium text-warning">{money(awardTarget.precio_total - awardLowest.price)}</span></div>
+              </div>
+            )}
+            <div className="space-y-1">
+              <Label htmlFor="motivo-award">Motivo de la decisión *</Label>
+              <Textarea id="motivo-award" rows={5} value={awardMotivo} onChange={(e) => setAwardMotivo(e.target.value)}
+                placeholder="Ej. Mejor calidad, mejor tiempo de entrega, mejor experiencia previa, cumplimiento comprobado, certificaciones, servicio postventa, etc." />
+              <p className="text-xs text-muted-foreground">Esta justificación se guardará permanentemente y será visible para el licitante afectado.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => { setAwardTarget(null); setAwardMotivo(""); setAwardLowest(null); }} disabled={awardBusy}>Cancelar</Button>
+            <Button onClick={submitJustification} disabled={awardBusy || !awardMotivo.trim()}>
+              <Award className="h-4 w-4 mr-1.5" /> {awardBusy ? "Adjudicando…" : "Adjudicar con justificación"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -923,3 +1000,132 @@ function QuoteFicha({ q, supplier }: { q: Quote; supplier: SupplierLite | undefi
     </div>
   );
 }
+
+interface AwardJustification {
+  id: string; tender_id: string; awarded_price: number; lowest_price: number;
+  price_difference: number; motivo: string; created_by: string; created_at: string;
+  lowest_supplier_id: string; awarded_supplier_id: string;
+}
+interface AwardReply {
+  id: string; justification_id: string; author_id: string;
+  mensaje: string; evidencia_url: string | null; created_at: string;
+}
+
+function AwardConversation({ tenderId, canManage, currentUserId }: { tenderId: string; canManage: boolean; currentUserId: string | null }) {
+  const [just, setJust] = useState<AwardJustification | null>(null);
+  const [reply, setReply] = useState<AwardReply | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data: j } = await supabase
+      .from("tender_award_justifications")
+      .select("*").eq("tender_id", tenderId).maybeSingle();
+    setJust((j as AwardJustification | null) ?? null);
+    if (j) {
+      const { data: r } = await supabase
+        .from("tender_award_replies")
+        .select("*").eq("justification_id", (j as AwardJustification).id).maybeSingle();
+      setReply((r as AwardReply | null) ?? null);
+    } else {
+      setReply(null);
+    }
+    setLoading(false);
+  }, [tenderId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (loading || !just) return null;
+  const isAffectedSupplier = currentUserId && just.lowest_supplier_id === currentUserId;
+  if (!canManage && !isAffectedSupplier) return null;
+
+  const openEvidencia = async (path: string) => {
+    const { data, error } = await supabase.storage.from("cotizaciones").createSignedUrl(path, 60);
+    if (error || !data) { toast.error(error?.message ?? "No se pudo abrir"); return; }
+    window.open(data.signedUrl, "_blank");
+  };
+
+  const sendReply = async () => {
+    if (!currentUserId || !just) return;
+    const text = msg.trim();
+    if (!text) { toast.error("Escribe tu respuesta"); return; }
+    setSending(true);
+    try {
+      let evidencia_url: string | null = null;
+      if (file) {
+        const ext = file.name.split(".").pop() ?? "bin";
+        const path = `award-replies/${just.id}/${currentUserId}-${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("cotizaciones").upload(path, file, { upsert: false });
+        if (upErr) throw upErr;
+        evidencia_url = path;
+      }
+      const { error } = await supabase.from("tender_award_replies").insert({
+        justification_id: just.id, author_id: currentUserId, mensaje: text, evidencia_url,
+      });
+      if (error) throw error;
+      toast.success("Respuesta enviada");
+      setMsg(""); setFile(null);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo enviar la respuesta");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /> Conversación — Derecho de réplica</CardTitle>
+        <p className="text-sm text-muted-foreground">Justificación de la selección y respuesta del licitante afectado. Los mensajes no se pueden editar ni eliminar.</p>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="rounded-md border p-3 bg-warning/5 space-y-2">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="text-sm font-medium flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning" /> Justificación de Compras</div>
+            <div className="text-xs text-muted-foreground">{new Date(just.created_at).toLocaleString("es-MX")}</div>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-2 text-xs">
+            <div><div className="text-muted-foreground">Precio ganador</div><div className="font-medium">{money(just.awarded_price)}</div></div>
+            <div><div className="text-muted-foreground">Precio más bajo recibido</div><div className="font-medium">{money(just.lowest_price)}</div></div>
+            <div><div className="text-muted-foreground">Diferencia</div><div className="font-medium text-warning">{money(just.price_difference)}</div></div>
+          </div>
+          <div className="text-sm whitespace-pre-wrap">{just.motivo}</div>
+        </div>
+
+        {reply ? (
+          <div className="rounded-md border p-3 bg-primary/5 space-y-2">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="text-sm font-medium">Respuesta del licitante</div>
+              <div className="text-xs text-muted-foreground">{new Date(reply.created_at).toLocaleString("es-MX")}</div>
+            </div>
+            <div className="text-sm whitespace-pre-wrap">{reply.mensaje}</div>
+            {reply.evidencia_url && (
+              <Button size="sm" variant="outline" onClick={() => openEvidencia(reply.evidencia_url!)}>
+                <FileText className="h-4 w-4 mr-1.5" /> Ver evidencia
+              </Button>
+            )}
+          </div>
+        ) : isAffectedSupplier ? (
+          <div className="rounded-md border p-3 space-y-2">
+            <Label htmlFor="reply-msg">Tu respuesta (solo puedes responder una vez)</Label>
+            <Textarea id="reply-msg" rows={4} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Escribe tu comentario…" />
+            <div className="space-y-1">
+              <Label className="text-xs">Evidencia (opcional)</Label>
+              <Input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </div>
+            <div className="flex justify-end">
+              <Button onClick={sendReply} disabled={sending || !msg.trim()}>{sending ? "Enviando…" : "Enviar respuesta"}</Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">El licitante afectado aún no ha respondido.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
