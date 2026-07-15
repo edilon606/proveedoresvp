@@ -788,6 +788,40 @@ function TenderDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      <AwardConversation tenderId={tender.id} canManage={canManage} currentUserId={profile?.id ?? null} />
+
+      <Dialog open={!!awardTarget} onOpenChange={(o) => { if (!o) { setAwardTarget(null); setAwardMotivo(""); setAwardLowest(null); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-warning" /> Justificación de selección</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              Se detectó que existe una cotización con un precio menor. Es obligatorio justificar por qué se seleccionó otra propuesta.
+            </p>
+            {awardLowest && awardTarget && (
+              <div className="rounded-md border p-3 bg-muted/30 space-y-1 text-xs">
+                <div><span className="text-muted-foreground">Adjudicación propuesta:</span> <span className="font-medium">{supplierLabel(awardTarget.supplier_id)} — {money(awardTarget.precio_total)}</span></div>
+                <div><span className="text-muted-foreground">Oferta más económica:</span> <span className="font-medium">{awardLowest.supplier} — {money(awardLowest.price)}</span></div>
+                <div><span className="text-muted-foreground">Diferencia:</span> <span className="font-medium text-warning">{money(awardTarget.precio_total - awardLowest.price)}</span></div>
+              </div>
+            )}
+            <div className="space-y-1">
+              <Label htmlFor="motivo-award">Motivo de la decisión *</Label>
+              <Textarea id="motivo-award" rows={5} value={awardMotivo} onChange={(e) => setAwardMotivo(e.target.value)}
+                placeholder="Ej. Mejor calidad, mejor tiempo de entrega, mejor experiencia previa, cumplimiento comprobado, certificaciones, servicio postventa, etc." />
+              <p className="text-xs text-muted-foreground">Esta justificación se guardará permanentemente y será visible para el licitante afectado.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => { setAwardTarget(null); setAwardMotivo(""); setAwardLowest(null); }} disabled={awardBusy}>Cancelar</Button>
+            <Button onClick={submitJustification} disabled={awardBusy || !awardMotivo.trim()}>
+              <Award className="h-4 w-4 mr-1.5" /> {awardBusy ? "Adjudicando…" : "Adjudicar con justificación"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
