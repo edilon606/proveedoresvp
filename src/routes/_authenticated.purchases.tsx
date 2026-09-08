@@ -435,16 +435,43 @@ function PurchasesPage() {
         factura_uploaded_by: profile.id,
       }).eq("id", facturaPedido.id);
       if (error) throw error;
-      toast.success("Factura registrada — pedido facturado");
+      toast.success("Factura registrada — evalúa al proveedor para cerrar el pedido");
+      const pedido = facturaPedido;
       setFacturaPedido(null);
       setFacturaFile(null);
       await load();
+      openEvaluacion(pedido);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Error al subir la factura");
     } finally {
       setFacturaBusy(false);
     }
   };
+
+  // Evaluation flow
+  const openEvaluacion = (p: Purchase) => {
+    setEvalPedido(p);
+    setEvalRating(0);
+    setEvalComentario("");
+  };
+
+  const submitEvaluacion = async () => {
+    if (!evalPedido) return;
+    if (evalRating < 1) { toast.error("Selecciona una calificación"); return; }
+    if (!evalComentario.trim()) { toast.error("El comentario es obligatorio"); return; }
+    setEvalBusy(true);
+    const { error } = await supabase.rpc("submit_purchase_evaluation", {
+      _purchase_id: evalPedido.id,
+      _calificacion: evalRating,
+      _comentario: evalComentario.trim(),
+    });
+    setEvalBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Evaluación registrada — se notificó al proveedor y al administrador");
+    setEvalPedido(null);
+    await load();
+  };
+
 
   // History
   const openHistory = async (p: Purchase) => {
