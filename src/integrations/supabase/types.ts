@@ -138,6 +138,47 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          leida: boolean
+          mensaje: string
+          ref_id: string | null
+          tipo: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          leida?: boolean
+          mensaje: string
+          ref_id?: string | null
+          tipo: string
+          titulo: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          leida?: boolean
+          mensaje?: string
+          ref_id?: string | null
+          tipo?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           apellido: string
@@ -176,6 +217,158 @@ export type Database = {
           telefono?: string | null
         }
         Relationships: []
+      }
+      purchase_evaluation_changes: {
+        Row: {
+          admin_id: string
+          calificacion_anterior: number
+          calificacion_nueva: number
+          created_at: string
+          evaluation_id: string
+          id: string
+          motivo: string
+        }
+        Insert: {
+          admin_id: string
+          calificacion_anterior: number
+          calificacion_nueva: number
+          created_at?: string
+          evaluation_id: string
+          id?: string
+          motivo: string
+        }
+        Update: {
+          admin_id?: string
+          calificacion_anterior?: number
+          calificacion_nueva?: number
+          created_at?: string
+          evaluation_id?: string
+          id?: string
+          motivo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_evaluation_changes_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_evaluation_changes_evaluation_id_fkey"
+            columns: ["evaluation_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_evaluations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_evaluation_replies: {
+        Row: {
+          author_id: string
+          created_at: string
+          evaluation_id: string
+          id: string
+          mensaje: string
+        }
+        Insert: {
+          author_id: string
+          created_at?: string
+          evaluation_id: string
+          id?: string
+          mensaje: string
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          evaluation_id?: string
+          id?: string
+          mensaje?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_evaluation_replies_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_evaluation_replies_evaluation_id_fkey"
+            columns: ["evaluation_id"]
+            isOneToOne: true
+            referencedRelation: "purchase_evaluations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_evaluations: {
+        Row: {
+          buyer_id: string
+          calificacion: number
+          calificacion_original: number
+          comentario: string
+          created_at: string
+          id: string
+          material_id: string
+          purchase_id: string
+          supplier_id: string
+          updated_at: string
+        }
+        Insert: {
+          buyer_id: string
+          calificacion: number
+          calificacion_original: number
+          comentario: string
+          created_at?: string
+          id?: string
+          material_id: string
+          purchase_id: string
+          supplier_id: string
+          updated_at?: string
+        }
+        Update: {
+          buyer_id?: string
+          calificacion?: number
+          calificacion_original?: number
+          comentario?: string
+          created_at?: string
+          id?: string
+          material_id?: string
+          purchase_id?: string
+          supplier_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_evaluations_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_evaluations_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_evaluations_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: true
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_evaluations_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       purchase_reschedules: {
         Row: {
@@ -952,6 +1145,10 @@ export type Database = {
           total_usuarios: number
         }[]
       }
+      admin_update_evaluation_rating: {
+        Args: { _calificacion: number; _evaluation_id: string; _motivo: string }
+        Returns: undefined
+      }
       approve_recommendation: { Args: { _quote_id: string }; Returns: string }
       award_tender: {
         Args: { _justificacion?: string; _quote_id: string; _tender_id: string }
@@ -972,6 +1169,18 @@ export type Database = {
         Returns: undefined
       }
       delete_tender: { Args: { _tender_id: string }; Returns: undefined }
+      evaluation_history: {
+        Args: { _evaluation_id: string }
+        Returns: {
+          admin_id: string
+          admin_nombre: string
+          calificacion_anterior: number
+          calificacion_nueva: number
+          created_at: string
+          id: string
+          motivo: string
+        }[]
+      }
       get_my_profile: {
         Args: never
         Returns: {
@@ -994,6 +1203,53 @@ export type Database = {
         Returns: boolean
       }
       is_approved_admin: { Args: { _user_id: string }; Returns: boolean }
+      list_evaluations: {
+        Args: never
+        Returns: {
+          buyer_email: string
+          buyer_id: string
+          buyer_nombre: string
+          calificacion: number
+          calificacion_original: number
+          comentario: string
+          created_at: string
+          fecha_compra: string
+          id: string
+          material_nombre: string
+          num_cambios: number
+          precio_total: number
+          purchase_id: string
+          reply_created_at: string
+          reply_id: string
+          reply_mensaje: string
+          supplier_contacto: string
+          supplier_email: string
+          supplier_empresa: string
+          supplier_estado: Database["public"]["Enums"]["user_status"]
+          supplier_id: string
+          supplier_rfc: string
+          supplier_telefono: string
+          updated_at: string
+        }[]
+      }
+      list_my_evaluations: {
+        Args: never
+        Returns: {
+          calificacion: number
+          comentario: string
+          contacto: string
+          created_at: string
+          email: string
+          empresa: string
+          fecha_compra: string
+          id: string
+          material_nombre: string
+          reply_created_at: string
+          reply_id: string
+          reply_mensaje: string
+          telefono: string
+        }[]
+      }
       list_pending_approvals: {
         Args: never
         Returns: {
@@ -1042,6 +1298,13 @@ export type Database = {
           variacion_pct: number
         }[]
       }
+      my_supplier_score: {
+        Args: never
+        Returns: {
+          promedio: number
+          total: number
+        }[]
+      }
       promote_supplier_to_approved: {
         Args: { _supplier_id: string }
         Returns: undefined
@@ -1085,6 +1348,10 @@ export type Database = {
       reject_recommendation: {
         Args: { _motivo: string; _quote_id: string }
         Returns: undefined
+      }
+      reply_purchase_evaluation: {
+        Args: { _evaluation_id: string; _mensaje: string }
+        Returns: string
       }
       request_appointment_change: {
         Args: { _comentarios: string; _id: string }
@@ -1135,6 +1402,22 @@ export type Database = {
           _user_id: string
         }
         Returns: undefined
+      }
+      submit_purchase_evaluation: {
+        Args: {
+          _calificacion: number
+          _comentario: string
+          _purchase_id: string
+        }
+        Returns: string
+      }
+      supplier_scores: {
+        Args: never
+        Returns: {
+          promedio: number
+          supplier_id: string
+          total: number
+        }[]
       }
       suppliers_stats: {
         Args: never
@@ -1189,12 +1472,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1218,11 +1501,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1243,11 +1526,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1268,11 +1551,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1285,11 +1568,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

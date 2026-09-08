@@ -14,5 +14,5 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { session, loading } = useAuth();
   if (loading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Cargando…</div>;
-  return session ? <Navigate to="/dashboard" /> : <Navigate to="/auth" />;
+  return session ? <Navigate to="/dashboard" /> : <Navigate to="/auth" search={{ next: undefined }} />;
 }

@@ -140,14 +140,22 @@ function PurchasesPage() {
   const [historyItems, setHistoryItems] = useState<Reschedule[]>([]);
   const [userNames, setUserNames] = useState<Record<string, string>>({});
 
+  // evaluation dialog
+  const [evaluatedIds, setEvaluatedIds] = useState<Set<string>>(new Set());
+  const [evalPedido, setEvalPedido] = useState<Purchase | null>(null);
+  const [evalRating, setEvalRating] = useState(0);
+  const [evalComentario, setEvalComentario] = useState("");
+  const [evalBusy, setEvalBusy] = useState(false);
+
   const load = useCallback(async () => {
-    const [pR, dR, mR, uR, sR, stR] = await Promise.all([
+    const [pR, dR, mR, uR, sR, stR, evR] = await Promise.all([
       supabase.from("purchases").select("*").order("fecha_compra", { ascending: false }),
       supabase.from("departments").select("id,nombre").order("nombre"),
       supabase.from("materials").select("id,nombre,department_id,unidad_default").order("nombre"),
       supabase.from("units").select("code,label").order("code"),
       supabase.rpc("list_suppliers"),
       supabase.rpc("purchases_stats"),
+      supabase.from("purchase_evaluations").select("purchase_id"),
     ]);
     if (pR.error) toast.error(pR.error.message);
     setRows((pR.data as Purchase[]) ?? []);
@@ -158,6 +166,7 @@ function PurchasesPage() {
       .map((s) => ({ id: s.id, nombre: s.nombre, apellido: s.apellido, empresa: s.empresa, estado: s.estado }));
     setSuppliers(sup);
     if (stR.data && (stR.data as Stats[])[0]) setStats((stR.data as Stats[])[0]);
+    setEvaluatedIds(new Set(((evR.data as { purchase_id: string }[]) ?? []).map((e) => e.purchase_id)));
   }, []);
 
   useEffect(() => { if (canView) load(); }, [canView, load]);
