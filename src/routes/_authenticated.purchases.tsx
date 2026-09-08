@@ -782,6 +782,11 @@ function PurchasesPage() {
                               <FileText className="h-4 w-4 mr-1" /> Factura
                             </Button>
                           )}
+                          {needsEval && (
+                            <Button size="sm" onClick={() => openEvaluacion(p)} title="Evaluar al proveedor">
+                              <Star className="h-4 w-4 mr-1" /> Evaluar
+                            </Button>
+                          )}
                           <Button size="icon" variant="ghost" onClick={() => openHistory(p)} title="Historial"><HistoryIcon className="h-4 w-4" /></Button>
                           <Button size="icon" variant="ghost" onClick={() => openEdit(p)} title="Editar"><Pencil className="h-4 w-4" /></Button>
                           {isAdmin && <Button size="icon" variant="ghost" onClick={() => remove(p)} title="Eliminar"><Trash2 className="h-4 w-4 text-destructive" /></Button>}
