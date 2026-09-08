@@ -756,6 +756,7 @@ function PurchasesPage() {
                 {filtered?.map((p) => {
                   const canReceive = p.estado_pedido === "pendiente_entrega" || p.estado_pedido === "reprogramado";
                   const canUploadInvoice = p.estado_pedido === "entregado";
+                  const needsEval = p.estado_pedido === "facturado" && !!p.factura_url && !evaluatedIds.has(p.id);
                   return (
                     <TableRow key={p.id}>
                       <TableCell className="whitespace-nowrap">{p.fecha_compra}</TableCell>
