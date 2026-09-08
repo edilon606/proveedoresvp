@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tansta
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package, Receipt, Tags, Gavel, ClipboardCheck, CalendarDays } from "lucide-react";
+import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package, Receipt, Tags, Gavel, ClipboardCheck, CalendarDays, Star } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthLayout,
@@ -15,12 +15,12 @@ function AuthLayout() {
 
   useEffect(() => {
     if (loading) return;
-    if (!session) navigate({ to: "/auth" });
+    if (!session) navigate({ to: "/auth", search: { next: undefined } });
     else if (profile) {
       const allowed =
         profile.estado === "aprobado" ||
         (profile.rol === "proveedor" && profile.estado === "licitante");
-      if (!allowed) signOut().then(() => navigate({ to: "/auth" }));
+      if (!allowed) signOut().then(() => navigate({ to: "/auth", search: { next: undefined } }));
     }
   }, [session, profile, loading, navigate, signOut]);
 
@@ -82,6 +82,11 @@ function AuthLayout() {
                     <Receipt className="h-4 w-4 mr-1.5" /> Pedidos
                   </Button>
                 </Link>
+                <Link to="/evaluations">
+                  <Button variant={location.pathname === "/evaluations" ? "secondary" : "ghost"} size="sm">
+                    <Star className="h-4 w-4 mr-1.5" /> Evaluaciones
+                  </Button>
+                </Link>
               </>
             )}
             <Link to="/tenders">
@@ -110,6 +115,11 @@ function AuthLayout() {
                     <CalendarDays className="h-4 w-4 mr-1.5" /> Mis citas
                   </Button>
                 </Link>
+                <Link to="/my-evaluations">
+                  <Button variant={location.pathname === "/my-evaluations" ? "secondary" : "ghost"} size="sm">
+                    <Star className="h-4 w-4 mr-1.5" /> Evaluaciones
+                  </Button>
+                </Link>
                 <Link to="/my-profile">
                   <Button variant={location.pathname === "/my-profile" ? "secondary" : "ghost"} size="sm">
                     <Building2 className="h-4 w-4 mr-1.5" /> Mi perfil
@@ -125,7 +135,7 @@ function AuthLayout() {
               <span className="font-medium leading-tight">{profile.nombre} {profile.apellido}</span>
               <span className="text-muted-foreground capitalize">{profile.rol}</span>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => { signOut().then(() => navigate({ to: "/auth" })); }} aria-label="Cerrar sesión">
+            <Button variant="ghost" size="icon" onClick={() => { signOut().then(() => navigate({ to: "/auth", search: { next: undefined } })); }} aria-label="Cerrar sesión">
               <LogOut className="h-4 w-4" />
             </Button>
           </div>

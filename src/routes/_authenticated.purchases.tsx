@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Plus, Pencil, Trash2, AlertTriangle, FileText, DollarSign, ShoppingCart, TrendingUp, Package, Truck, FileDown, PackageCheck, History as HistoryIcon, ClipboardCheck } from "lucide-react";
+import { Plus, Pencil, Trash2, AlertTriangle, FileText, DollarSign, ShoppingCart, TrendingUp, Package, Truck, FileDown, PackageCheck, History as HistoryIcon, ClipboardCheck, Star } from "lucide-react";
 import * as XLSX from "xlsx";
 
 export const Route = createFileRoute("/_authenticated/purchases")({
@@ -140,14 +140,22 @@ function PurchasesPage() {
   const [historyItems, setHistoryItems] = useState<Reschedule[]>([]);
   const [userNames, setUserNames] = useState<Record<string, string>>({});
 
+  // evaluation dialog
+  const [evaluatedIds, setEvaluatedIds] = useState<Set<string>>(new Set());
+  const [evalPedido, setEvalPedido] = useState<Purchase | null>(null);
+  const [evalRating, setEvalRating] = useState(0);
+  const [evalComentario, setEvalComentario] = useState("");
+  const [evalBusy, setEvalBusy] = useState(false);
+
   const load = useCallback(async () => {
-    const [pR, dR, mR, uR, sR, stR] = await Promise.all([
+    const [pR, dR, mR, uR, sR, stR, evR] = await Promise.all([
       supabase.from("purchases").select("*").order("fecha_compra", { ascending: false }),
       supabase.from("departments").select("id,nombre").order("nombre"),
       supabase.from("materials").select("id,nombre,department_id,unidad_default").order("nombre"),
       supabase.from("units").select("code,label").order("code"),
       supabase.rpc("list_suppliers"),
       supabase.rpc("purchases_stats"),
+      supabase.from("purchase_evaluations").select("purchase_id"),
     ]);
     if (pR.error) toast.error(pR.error.message);
     setRows((pR.data as Purchase[]) ?? []);
@@ -158,6 +166,7 @@ function PurchasesPage() {
       .map((s) => ({ id: s.id, nombre: s.nombre, apellido: s.apellido, empresa: s.empresa, estado: s.estado }));
     setSuppliers(sup);
     if (stR.data && (stR.data as Stats[])[0]) setStats((stR.data as Stats[])[0]);
+    setEvaluatedIds(new Set(((evR.data as { purchase_id: string }[]) ?? []).map((e) => e.purchase_id)));
   }, []);
 
   useEffect(() => { if (canView) load(); }, [canView, load]);
@@ -426,16 +435,43 @@ function PurchasesPage() {
         factura_uploaded_by: profile.id,
       }).eq("id", facturaPedido.id);
       if (error) throw error;
-      toast.success("Factura registrada — pedido facturado");
+      toast.success("Factura registrada — evalúa al proveedor para cerrar el pedido");
+      const pedido = facturaPedido;
       setFacturaPedido(null);
       setFacturaFile(null);
       await load();
+      openEvaluacion(pedido);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Error al subir la factura");
     } finally {
       setFacturaBusy(false);
     }
   };
+
+  // Evaluation flow
+  const openEvaluacion = (p: Purchase) => {
+    setEvalPedido(p);
+    setEvalRating(0);
+    setEvalComentario("");
+  };
+
+  const submitEvaluacion = async () => {
+    if (!evalPedido) return;
+    if (evalRating < 1) { toast.error("Selecciona una calificación"); return; }
+    if (!evalComentario.trim()) { toast.error("El comentario es obligatorio"); return; }
+    setEvalBusy(true);
+    const { error } = await supabase.rpc("submit_purchase_evaluation", {
+      _purchase_id: evalPedido.id,
+      _calificacion: evalRating,
+      _comentario: evalComentario.trim(),
+    });
+    setEvalBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Evaluación registrada — se notificó al proveedor y al administrador");
+    setEvalPedido(null);
+    await load();
+  };
+
 
   // History
   const openHistory = async (p: Purchase) => {
@@ -747,6 +783,7 @@ function PurchasesPage() {
                 {filtered?.map((p) => {
                   const canReceive = p.estado_pedido === "pendiente_entrega" || p.estado_pedido === "reprogramado";
                   const canUploadInvoice = p.estado_pedido === "entregado";
+                  const needsEval = p.estado_pedido === "facturado" && !!p.factura_url && !evaluatedIds.has(p.id);
                   return (
                     <TableRow key={p.id}>
                       <TableCell className="whitespace-nowrap">{p.fecha_compra}</TableCell>
@@ -771,6 +808,11 @@ function PurchasesPage() {
                           {canUploadInvoice && (
                             <Button size="sm" onClick={() => { setFacturaPedido(p); setFacturaFile(null); }} title="Subir factura">
                               <FileText className="h-4 w-4 mr-1" /> Factura
+                            </Button>
+                          )}
+                          {needsEval && (
+                            <Button size="sm" onClick={() => openEvaluacion(p)} title="Evaluar al proveedor">
+                              <Star className="h-4 w-4 mr-1" /> Evaluar
                             </Button>
                           )}
                           <Button size="icon" variant="ghost" onClick={() => openHistory(p)} title="Historial"><HistoryIcon className="h-4 w-4" /></Button>
@@ -910,6 +952,47 @@ function PurchasesPage() {
           )}
           <DialogFooter>
             <Button onClick={() => setHistoryPedido(null)}>Cerrar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Evaluation dialog */}
+      <Dialog open={!!evalPedido} onOpenChange={(o) => { if (!o && !evalBusy) setEvalPedido(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><Star className="h-5 w-5" /> Evaluar al proveedor</DialogTitle></DialogHeader>
+          {evalPedido && (
+            <div className="space-y-3 text-sm">
+              <div className="rounded-md border p-3 bg-muted/30 text-xs space-y-1">
+                <div><span className="text-muted-foreground">Producto: </span><span className="font-medium">{matName(evalPedido.material_id)}</span></div>
+                <div><span className="text-muted-foreground">Proveedor: </span><span className="font-medium">{supName(evalPedido.supplier_id)}</span></div>
+                <div><span className="text-muted-foreground">Total: </span><span className="font-medium">{money(evalPedido.precio_total)}</span></div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Calificación *</Label>
+                <div className="flex gap-1">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <button key={i} type="button" onClick={() => setEvalRating(i)} aria-label={`${i} estrellas`}>
+                      <Star className={`h-8 w-8 ${i <= evalRating ? "fill-warning text-warning" : "text-muted-foreground/40"}`} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Comentario *</Label>
+                <Textarea rows={4} value={evalComentario} onChange={(e) => setEvalComentario(e.target.value)}
+                  placeholder="Ej. Excelente calidad y cumplimiento." />
+              </div>
+              <Alert>
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>La evaluación es obligatoria para cerrar el pedido y no podrás modificarla después. Solo un administrador puede cambiarla con justificación.</AlertDescription>
+              </Alert>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEvalPedido(null)} disabled={evalBusy}>Más tarde</Button>
+            <Button onClick={submitEvaluacion} disabled={evalBusy || evalRating < 1 || !evalComentario.trim()}>
+              {evalBusy ? "Guardando…" : "Enviar evaluación"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
