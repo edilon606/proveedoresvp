@@ -428,6 +428,8 @@ function TenderDetailPage() {
     return { ok: true as const };
   };
 
+  const [confirmTarget, setConfirmTarget] = useState<Quote | null>(null);
+
   const awardTo = async (q: Quote) => {
     if (!tender) return;
     // Compute lowest-priced quote locally to decide whether to ask for justification
@@ -738,8 +740,8 @@ function TenderDetailPage() {
                             <Button size="sm" variant="ghost" onClick={() => toggleRecommended(q)}>
                               <Star className={`h-4 w-4 ${q.recomendado ? "fill-warning text-warning" : ""}`} />
                             </Button>
-                            {isOpen && q.aprobacion_estado === "aprobada" && apptByQuote[q.id] === "realizada" && (
-                              <Button size="sm" onClick={() => awardTo(q)}><Award className="h-4 w-4 mr-1" /> Adjudicar Licitación</Button>
+                            {isOpen && q.aprobacion_estado === "aprobada" && (
+                              <Button size="sm" onClick={() => setConfirmTarget(q)}><Award className="h-4 w-4 mr-1" /> Adjudicar Licitación</Button>
                             )}
                           </div>
                         </TableCell>
