@@ -8,6 +8,13 @@
       "when": 1788890180497,
       "tag": "0000_create_purchase_evaluations",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789674815590,
+      "tag": "0001_fix_award_tender_validation",
+      "breakpoints": true
     }
   ]
 }
