@@ -423,7 +423,7 @@ function TenderDetailPage() {
       toast.error(error.message);
       return { ok: false as const };
     }
-    toast.success("Licitación adjudicada");
+    toast.success("Licitación adjudicada correctamente.");
     await load();
     return { ok: true as const };
   };
@@ -437,6 +437,7 @@ function TenderDetailPage() {
       !min || cur.precio_total < min.precio_total ? cur : min, null);
     const isCheapest = !cheapest || cheapest.id === q.id || cheapest.precio_total >= q.precio_total;
     if (!isCheapest && cheapest) {
+      setConfirmTarget(null);
       setAwardTarget(q);
       setAwardMotivo("");
       setAwardLowest({ price: cheapest.precio_total, supplier: supplierLabel(cheapest.supplier_id) });
