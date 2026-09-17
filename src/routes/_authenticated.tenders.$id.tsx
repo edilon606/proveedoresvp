@@ -442,8 +442,8 @@ function TenderDetailPage() {
       setAwardLowest({ price: cheapest.precio_total, supplier: supplierLabel(cheapest.supplier_id) });
       return;
     }
-    if (!confirm(`¿Adjudicar a ${supplierLabel(q.supplier_id)}?`)) return;
-    await doAward(q, null);
+    const res = await doAward(q, null);
+    if (res?.ok) setConfirmTarget(null);
   };
 
   const submitJustification = async () => {
