@@ -423,10 +423,12 @@ function TenderDetailPage() {
       toast.error(error.message);
       return { ok: false as const };
     }
-    toast.success("Licitación adjudicada");
+    toast.success("Licitación adjudicada correctamente.");
     await load();
     return { ok: true as const };
   };
+
+  const [confirmTarget, setConfirmTarget] = useState<Quote | null>(null);
 
   const awardTo = async (q: Quote) => {
     if (!tender) return;
@@ -435,13 +437,14 @@ function TenderDetailPage() {
       !min || cur.precio_total < min.precio_total ? cur : min, null);
     const isCheapest = !cheapest || cheapest.id === q.id || cheapest.precio_total >= q.precio_total;
     if (!isCheapest && cheapest) {
+      setConfirmTarget(null);
       setAwardTarget(q);
       setAwardMotivo("");
       setAwardLowest({ price: cheapest.precio_total, supplier: supplierLabel(cheapest.supplier_id) });
       return;
     }
-    if (!confirm(`¿Adjudicar a ${supplierLabel(q.supplier_id)}?`)) return;
-    await doAward(q, null);
+    const res = await doAward(q, null);
+    if (res?.ok) setConfirmTarget(null);
   };
 
   const submitJustification = async () => {
@@ -738,8 +741,8 @@ function TenderDetailPage() {
                             <Button size="sm" variant="ghost" onClick={() => toggleRecommended(q)}>
                               <Star className={`h-4 w-4 ${q.recomendado ? "fill-warning text-warning" : ""}`} />
                             </Button>
-                            {isOpen && q.aprobacion_estado === "aprobada" && apptByQuote[q.id] === "realizada" && (
-                              <Button size="sm" onClick={() => awardTo(q)}><Award className="h-4 w-4 mr-1" /> Adjudicar Licitación</Button>
+                            {isOpen && q.aprobacion_estado === "aprobada" && (
+                              <Button size="sm" onClick={() => setConfirmTarget(q)}><Award className="h-4 w-4 mr-1" /> Adjudicar Licitación</Button>
                             )}
                           </div>
                         </TableCell>
@@ -790,6 +793,33 @@ function TenderDetailPage() {
       )}
 
       <AwardConversation tenderId={tender.id} canManage={canManage} currentUserId={profile?.id ?? null} />
+
+      <Dialog open={!!confirmTarget} onOpenChange={(o) => { if (!o) setConfirmTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Award className="h-5 w-5 text-primary" /> Confirmar adjudicación</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <p>¿Estás seguro de que deseas adjudicar esta licitación a este proveedor?</p>
+            {confirmTarget && (
+              <div className="rounded-md border p-3 space-y-1.5">
+                <div><span className="text-muted-foreground">Producto: </span><span className="font-medium">{materialName}</span></div>
+                <div><span className="text-muted-foreground">Proveedor: </span><span className="font-medium">{supplierLabel(confirmTarget.supplier_id)}</span></div>
+                <div><span className="text-muted-foreground">Precio unitario: </span><span className="font-medium">{money(confirmTarget.precio_unitario)}</span></div>
+                <div><span className="text-muted-foreground">Cantidad: </span><span className="font-medium">{Number(tender.cantidad)} {tender.unidad}</span></div>
+                <div><span className="text-muted-foreground">Total: </span><span className="font-medium">{money(confirmTarget.precio_total)}</span></div>
+                <div><span className="text-muted-foreground">Tiempo de entrega: </span><span className="font-medium">{confirmTarget.tiempo_entrega_dias} días</span></div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setConfirmTarget(null)} disabled={awardBusy}>Cancelar</Button>
+            <Button onClick={() => confirmTarget && awardTo(confirmTarget)} disabled={awardBusy}>
+              <Award className="h-4 w-4 mr-1.5" /> {awardBusy ? "Adjudicando…" : "Confirmar adjudicación"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!awardTarget} onOpenChange={(o) => { if (!o) { setAwardTarget(null); setAwardMotivo(""); setAwardLowest(null); } }}>
         <DialogContent>
