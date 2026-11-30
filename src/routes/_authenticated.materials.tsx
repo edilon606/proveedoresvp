@@ -33,7 +33,7 @@ interface Dept { id: string; nombre: string; }
 interface Unit { code: string; label: string; }
 
 function MaterialsPage() {
-  const { canViewCatalogs, canCreate, canEdit, canDelete } = usePermissions();
+  const { canViewCatalogs, canCreateCatalogEntries, canEdit, canDelete } = usePermissions();
   const [rows, setRows] = useState<Material[] | null>(null);
   const [depts, setDepts] = useState<Dept[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
@@ -69,6 +69,7 @@ function MaterialsPage() {
   const filtered = filterDept === "__all" ? rows : rows?.filter((m) => m.department_id === filterDept);
 
   const openNew = () => {
+    if (!canCreateCatalogEntries) return;
     setEditing(null); setNombre(""); setDepartmentId(""); setUnidad(""); setDescripcion(""); setActivo(true); setOpen(true);
   };
   const openEdit = (m: Material) => {
@@ -76,6 +77,10 @@ function MaterialsPage() {
   };
 
   const save = async () => {
+    if (!editing && !canCreateCatalogEntries) {
+      toast.error("Solo Administrador puede crear insumos.");
+      return;
+    }
     try {
       z.object({
         nombre: z.string().trim().min(1, "Nombre requerido").max(120),
@@ -127,9 +132,9 @@ function MaterialsPage() {
               {depts.map((d) => <SelectItem key={d.id} value={d.id}>{d.nombre}</SelectItem>)}
             </SelectContent>
           </Select>
-          {canCreate && (
+          {(canCreateCatalogEntries || canEdit) && (
             <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild><Button onClick={openNew}><Plus className="h-4 w-4 mr-1.5" /> Nuevo</Button></DialogTrigger>
+              {canCreateCatalogEntries && <DialogTrigger asChild><Button onClick={openNew}><Plus className="h-4 w-4 mr-1.5" /> Nuevo</Button></DialogTrigger>}
               <DialogContent>
                 <DialogHeader><DialogTitle>{editing ? "Editar insumo" : "Nuevo insumo"}</DialogTitle></DialogHeader>
                 <div className="space-y-3">

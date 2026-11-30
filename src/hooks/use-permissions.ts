@@ -1,4 +1,9 @@
 import { useAuth } from "@/hooks/use-auth";
+import type { AppRole } from "@/hooks/use-auth";
+
+export function canCreateCatalogEntries(role: AppRole | undefined) {
+  return role === "admin";
+}
 
 export function usePermissions() {
   const { profile } = useAuth();
@@ -19,6 +24,7 @@ export function usePermissions() {
     isProveedorAprobado,
     canViewCatalogs: isAdmin || isCompras,
     canCreate: isAdmin || isCompras,
+    canCreateCatalogEntries: canCreateCatalogEntries(rol),
     canEdit: isAdmin || isCompras,
     canDelete: isAdmin,
     canManageSuppliers: isAdmin || isCompras,

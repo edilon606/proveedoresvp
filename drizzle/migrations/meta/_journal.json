@@ -29,6 +29,13 @@
       "when": 1796066920681,
       "tag": "0003_admin_award_recommended_quote",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796076458100,
+      "tag": "0004_admin_only_catalog_creation",
+      "breakpoints": true
     }
   ]
 }

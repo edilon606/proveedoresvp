@@ -1,0 +1,2 @@
+ALTER POLICY "Admin/Compras create departments" ON public.departments WITH CHECK (public.is_approved_admin(auth.uid()));
+ALTER POLICY "Admin/Compras create materials" ON public.materials WITH CHECK (public.is_approved_admin(auth.uid()));

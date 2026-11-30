@@ -29,7 +29,7 @@ interface Department {
 }
 
 function DepartmentsPage() {
-  const { canViewCatalogs, canCreate, canEdit, canDelete } = usePermissions();
+  const { canViewCatalogs, canCreateCatalogEntries, canEdit, canDelete } = usePermissions();
   const [rows, setRows] = useState<Department[] | null>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Department | null>(null);
@@ -49,6 +49,7 @@ function DepartmentsPage() {
   if (!canViewCatalogs) return <Navigate to="/dashboard" />;
 
   const openNew = () => {
+    if (!canCreateCatalogEntries) return;
     setEditing(null); setNombre(""); setDescripcion(""); setActivo(true); setOpen(true);
   };
   const openEdit = (d: Department) => {
@@ -56,6 +57,10 @@ function DepartmentsPage() {
   };
 
   const save = async () => {
+    if (!editing && !canCreateCatalogEntries) {
+      toast.error("Solo Administrador puede crear departamentos.");
+      return;
+    }
     try {
       z.object({ nombre: z.string().trim().min(1, "Nombre requerido").max(80) }).parse({ nombre });
       setSaving(true);
@@ -89,11 +94,11 @@ function DepartmentsPage() {
           <h1 className="text-3xl font-semibold tracking-tight">Departamentos</h1>
           <p className="text-muted-foreground">Catálogo de departamentos</p>
         </div>
-        {canCreate && (
+        {(canCreateCatalogEntries || canEdit) && (
           <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
+            {canCreateCatalogEntries && <DialogTrigger asChild>
               <Button onClick={openNew}><Plus className="h-4 w-4 mr-1.5" /> Nuevo</Button>
-            </DialogTrigger>
+            </DialogTrigger>}
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>{editing ? "Editar departamento" : "Nuevo departamento"}</DialogTitle>

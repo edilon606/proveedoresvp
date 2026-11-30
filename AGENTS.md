@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Use the scoped catalog-creation permission for department/material creation; keep the general creation permission unchanged so unrelated modules retain their access rules.
