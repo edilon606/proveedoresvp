@@ -741,7 +741,7 @@ function TenderDetailPage() {
                             <Button size="sm" variant="ghost" onClick={() => toggleRecommended(q)}>
                               <Star className={`h-4 w-4 ${q.recomendado ? "fill-warning text-warning" : ""}`} />
                             </Button>
-                            {isOpen && q.aprobacion_estado === "aprobada" && (
+                            {isOpen && (q.aprobacion_estado === "aprobada" || (isAdmin && q.recomendado && q.aprobacion_estado === "pendiente")) && (
                               <Button size="sm" onClick={() => setConfirmTarget(q)}><Award className="h-4 w-4 mr-1" /> Adjudicar Licitación</Button>
                             )}
                           </div>
