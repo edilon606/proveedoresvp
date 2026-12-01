@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PriceComparison } from "@/components/dashboard/PriceComparison";
 import { Users, Clock, ShoppingBag, Truck, MessageSquare, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -17,12 +18,18 @@ function Dashboard() {
   const { profile } = useAuth();
   if (!profile) return null;
 
-  if (profile.rol === "admin") return <AdminDashboard />;
-  if (profile.rol === "compras") return <SimpleWelcome titulo="Bienvenido al portal de Compras" subtitulo="Aquí gestionarás las operaciones de tu área." />;
+  if (profile.rol === "admin") return <div className="space-y-8"><AdminDashboard /><PriceComparison /></div>;
+  if (profile.rol === "compras") return (
+    <div className="space-y-8">
+      <SimpleWelcome titulo={`Hola, ${profile.nombre}`} subtitulo="Consulta cómo se comparan tus precios de compra con las licitaciones adjudicadas." />
+      <PriceComparison />
+    </div>
+  );
   return (
     <div className="space-y-6">
       <SimpleWelcome titulo="Bienvenido proveedor" subtitulo={`Empresa: ${profile.empresa ?? "-"}`} />
       <SupplierAwardMessages supplierId={profile.id} />
+      <PriceComparison />
     </div>
   );
 }

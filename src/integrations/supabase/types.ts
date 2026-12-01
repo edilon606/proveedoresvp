@@ -24,6 +24,7 @@ export type Database = {
           id: string
           payload: Json | null
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           appointment_id: string
@@ -67,6 +68,7 @@ export type Database = {
           id: string
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           created_at?: string
@@ -94,6 +96,7 @@ export type Database = {
           nombre: string
           unidad_default: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           category_id?: string | null
@@ -149,6 +152,7 @@ export type Database = {
           titulo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -192,6 +196,7 @@ export type Database = {
           rol: Database["public"]["Enums"]["app_role"]
           telefono: string | null
         }
+        ComputedFields: never
         Insert: {
           apellido: string
           created_at?: string
@@ -228,6 +233,7 @@ export type Database = {
           id: string
           motivo: string
         }
+        ComputedFields: never
         Insert: {
           admin_id: string
           calificacion_anterior: number
@@ -271,6 +277,7 @@ export type Database = {
           id: string
           mensaje: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           created_at?: string
@@ -315,6 +322,7 @@ export type Database = {
           supplier_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           calificacion: number
@@ -381,6 +389,7 @@ export type Database = {
           motivo_detalle: string | null
           purchase_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -437,6 +446,7 @@ export type Database = {
           supplier_id: string
           unidad: string
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           cantidad: number
@@ -541,6 +551,7 @@ export type Database = {
           tender_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contacto?: string | null
           created_at?: string
@@ -610,6 +621,7 @@ export type Database = {
           id: string
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           created_at?: string
@@ -633,6 +645,7 @@ export type Database = {
           id: string
           supplier_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -677,6 +690,7 @@ export type Database = {
           price_difference: number
           tender_id: string
         }
+        ComputedFields: never
         Insert: {
           awarded_price: number
           awarded_quote_id: string
@@ -738,6 +752,7 @@ export type Database = {
           justification_id: string
           mensaje: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           created_at?: string
@@ -773,6 +788,7 @@ export type Database = {
           payload: Json | null
           tender_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           created_at?: string
@@ -812,6 +828,7 @@ export type Database = {
           valor_numero: number | null
           valor_texto: string | null
         }
+        ComputedFields: never
         Insert: {
           archivo_url?: string | null
           created_at?: string
@@ -879,6 +896,7 @@ export type Database = {
           updated_at: string
           vigencia_dias: number | null
         }
+        ComputedFields: never
         Insert: {
           aprobacion_estado?:
             | Database["public"]["Enums"]["recommendation_status"]
@@ -974,6 +992,7 @@ export type Database = {
           updated_at: string
           valor_esperado: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1027,6 +1046,7 @@ export type Database = {
           unidad: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           awarded_at?: string | null
           awarded_by?: string | null
@@ -1102,6 +1122,7 @@ export type Database = {
           code: string
           label: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           label: string
@@ -1118,6 +1139,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1137,7 +1159,7 @@ export type Database = {
     Functions: {
       admin_delete_user: { Args: { _user_id: string }; Returns: undefined }
       admin_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           compradores_activos: number
           pendientes: number
@@ -1168,6 +1190,24 @@ export type Database = {
         Args: { _appointment_id: string }
         Returns: undefined
       }
+      dashboard_price_comparison: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category_id: string
+          category_nombre: string
+          department_id: string
+          department_nombre: string
+          fecha_adjudicacion: string
+          fecha_compra: string
+          material_id: string
+          material_nombre: string
+          precio_actual: number
+          precio_adjudicado: number
+          proveedor_adjudicado: string
+          proveedor_compra: string
+          unidad: string
+        }[]
+      }
       delete_tender: { Args: { _tender_id: string }; Returns: undefined }
       evaluation_history: {
         Args: { _evaluation_id: string }
@@ -1182,7 +1222,7 @@ export type Database = {
         }[]
       }
       get_my_profile: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           apellido: string
           email: string
@@ -1205,7 +1245,7 @@ export type Database = {
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_approved_admin: { Args: { _user_id: string }; Returns: boolean }
       list_evaluations: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           buyer_email: string
           buyer_id: string
@@ -1234,7 +1274,7 @@ export type Database = {
         }[]
       }
       list_my_evaluations: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           calificacion: number
           comentario: string
@@ -1252,7 +1292,7 @@ export type Database = {
         }[]
       }
       list_pending_approvals: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           archivo_url: string
           comentarios_recomendacion: string
@@ -1271,7 +1311,7 @@ export type Database = {
         }[]
       }
       list_suppliers: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           apellido: string
           created_at: string
@@ -1300,7 +1340,7 @@ export type Database = {
         }[]
       }
       my_supplier_score: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           promedio: number
           total: number
@@ -1311,7 +1351,7 @@ export type Database = {
         Returns: undefined
       }
       purchases_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           insumo_top: string
           num_compras: number
@@ -1325,7 +1365,7 @@ export type Database = {
         Returns: undefined
       }
       recover_first_admin: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           approved_admins: number
           message: string
@@ -1413,7 +1453,7 @@ export type Database = {
         Returns: string
       }
       supplier_scores: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           promedio: number
           supplier_id: string
@@ -1421,7 +1461,7 @@ export type Database = {
         }[]
       }
       suppliers_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           activos: number
           licitantes: number
