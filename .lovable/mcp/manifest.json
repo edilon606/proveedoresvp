@@ -13,7 +13,7 @@
     "server": {
       "name": "compras-mcp",
       "version": "0.1.0",
-      "title": "Compras \u2014 Agent tools"
+      "title": "Compras — Agent tools"
     },
     "tools": [
       {
