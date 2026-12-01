@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Check, X, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/approvals")({
-  head: () => ({ meta: [{ title: "Aprobaciones — Compras" }] }),
+  head: () => pageHead("Aprobaciones — Compras", "Revisión de cuentas pendientes por el Administrador."),
   component: ApprovalsPage,
 });
 

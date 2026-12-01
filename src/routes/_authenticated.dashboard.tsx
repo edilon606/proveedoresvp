@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +9,7 @@ import { PriceComparison } from "@/components/dashboard/PriceComparison";
 import { Users, Clock, ShoppingBag, Truck, MessageSquare, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — Compras" }] }),
+  head: () => pageHead("Dashboard — Compras", "Indicadores y comparativo de precios de compra y licitación."),
   component: Dashboard,
 });
 

@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
@@ -20,7 +21,7 @@ import { Plus, Eye, Gavel, Trash2, X, ArrowUp, ArrowDown } from "lucide-react";
 import { REQ_TYPE_LABEL, type RequirementType } from "@/lib/tender-requirements";
 
 export const Route = createFileRoute("/_authenticated/tenders/")({
-  head: () => ({ meta: [{ title: "Licitaciones" }] }),
+  head: () => pageHead("Licitaciones — Compras", "Licitaciones y comparación de propuestas de proveedores."),
   component: TendersPage,
 });
 

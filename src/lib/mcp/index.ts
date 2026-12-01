@@ -2,7 +2,7 @@ import { auth, defineMcp } from "@lovable.dev/mcp-js";
 import listTendersTool from "./tools/list-tenders";
 import listSuppliersTool from "./tools/list-suppliers";
 import listPurchasesTool from "./tools/list-purchases";
-import listAppointmentsTool from "./tools/list-appointments";
+import listSamplesTool from "./tools/list-samples";
 import whoamiTool from "./tools/whoami";
 
 // The OAuth issuer MUST be the direct Supabase host. On publish, SUPABASE_URL
@@ -16,7 +16,7 @@ export default defineMcp({
   title: "Compras — Agent tools",
   version: "0.1.0",
   instructions:
-    "Read-only tools for the Compras app. Use these to inspect tenders, suppliers, purchases and appointments for the signed-in user. All data respects the user's role (admin, compras, proveedor) via database RLS.",
+    "Read-only tools for the Compras app. Use these to inspect tenders, suppliers, purchases and physical samples for the signed-in user. All data respects the user's role (admin, compras, proveedor) via database RLS.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
@@ -26,6 +26,6 @@ export default defineMcp({
     listTendersTool,
     listSuppliersTool,
     listPurchasesTool,
-    listAppointmentsTool,
+    listSamplesTool,
   ],
 });

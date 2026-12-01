@@ -89,8 +89,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Pedidos — Sistema de Gestión" },
       { name: "twitter:description", content: "Sistema de gestión de pedidos con control de roles y aprobaciones." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c31ab70a-b881-40b0-a539-6387c7551f3d/id-preview-f67f0637--e8e8e2b2-b6a2-4a82-bfbb-f300530d6dc6.lovable.app-1783367999958.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c31ab70a-b881-40b0-a539-6387c7551f3d/id-preview-f67f0637--e8e8e2b2-b6a2-4a82-bfbb-f300530d6dc6.lovable.app-1783367999958.png" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },

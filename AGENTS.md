@@ -10,3 +10,5 @@
 <!-- LOVABLE:END -->
 
 - Use the scoped catalog-creation permission for department/material creation; keep the general creation permission unchanged so unrelated modules retain their access rules.
+- Keep physical samples in their own table with RPC-only transitions and private photos; this preserves legacy appointment history and prevents forged shipment or receipt metadata.
+- Enforce sample receipt before new awards with a tender transition trigger; this retains the existing award RPC permissions and other validation rules.

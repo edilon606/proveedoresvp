@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { toast } from "sonner";
@@ -19,7 +20,7 @@ import { Plus, Pencil, Trash2, AlertTriangle, FileText, DollarSign, ShoppingCart
 import * as XLSX from "xlsx";
 
 export const Route = createFileRoute("/_authenticated/purchases")({
-  head: () => ({ meta: [{ title: "Pedidos" }] }),
+  head: () => pageHead("Pedidos — Compras", "Pedidos, entregas y facturas de compras."),
   component: PurchasesPage,
 });
 

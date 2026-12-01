@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
@@ -17,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, Pencil, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/materials")({
-  head: () => ({ meta: [{ title: "Insumos — Compras" }] }),
+  head: () => pageHead("Insumos — Compras", "Catálogo de insumos, unidades y departamentos."),
   component: MaterialsPage,
 });
 

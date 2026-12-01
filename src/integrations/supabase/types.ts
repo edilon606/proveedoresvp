@@ -1029,6 +1029,85 @@ export type Database = {
           },
         ]
       }
+      tender_samples: {
+        Row: {
+          created_at: string
+          estado: string
+          foto_path: string | null
+          id: string
+          quote_id: string
+          received_at: string | null
+          received_by: string | null
+          sent_at: string | null
+          sent_by: string | null
+          supplier_id: string
+          tender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          estado?: string
+          foto_path?: string | null
+          id?: string
+          quote_id: string
+          received_at?: string | null
+          received_by?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          supplier_id: string
+          tender_id: string
+        }
+        Update: {
+          created_at?: string
+          estado?: string
+          foto_path?: string | null
+          id?: string
+          quote_id?: string
+          received_at?: string | null
+          received_by?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          supplier_id?: string
+          tender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tender_samples_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: true
+            referencedRelation: "tender_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tender_samples_received_by_fkey"
+            columns: ["received_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tender_samples_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tender_samples_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tender_samples_tender_id_fkey"
+            columns: ["tender_id"]
+            isOneToOne: false
+            referencedRelation: "tenders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenders: {
         Row: {
           awarded_at: string | null
@@ -1176,6 +1255,7 @@ export type Database = {
         Args: { _justificacion?: string; _quote_id: string; _tender_id: string }
         Returns: undefined
       }
+      can_receive_samples: { Args: { _user_id: string }; Returns: boolean }
       cancel_appointment: {
         Args: { _comentarios?: string; _id: string }
         Returns: undefined
@@ -1310,6 +1390,17 @@ export type Database = {
           tiempo_entrega_dias: number
         }[]
       }
+      list_sample_tender_history: {
+        Args: { _tender_id: string }
+        Returns: {
+          actor_id: string
+          actor_nombre: string
+          created_at: string
+          evento: string
+          id: string
+          payload: Json
+        }[]
+      }
       list_suppliers: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1322,6 +1413,32 @@ export type Database = {
           nombre: string
           rfc: string
           telefono: string
+        }[]
+      }
+      list_tender_samples: {
+        Args: { _tender_id?: string }
+        Returns: {
+          approved_at: string
+          approved_nombre: string
+          can_send: boolean
+          created_at: string
+          department_nombre: string
+          estado: string
+          foto_path: string
+          id: string
+          material_nombre: string
+          quote_id: string
+          received_at: string
+          received_by: string
+          received_nombre: string
+          recommended_at: string
+          recommended_nombre: string
+          sent_at: string
+          sent_by: string
+          sent_nombre: string
+          supplier_id: string
+          supplier_nombre: string
+          tender_id: string
         }[]
       }
       mark_quote_recommended: {
@@ -1359,6 +1476,10 @@ export type Database = {
           total_anio: number
           total_mes: number
         }[]
+      }
+      receive_tender_sample: {
+        Args: { _sample_id: string }
+        Returns: undefined
       }
       recommend_quote: {
         Args: { _comentarios: string; _quote_id: string }
@@ -1428,6 +1549,10 @@ export type Database = {
           _quote_id: string
         }
         Returns: string
+      }
+      send_tender_sample: {
+        Args: { _foto_path: string; _sample_id: string }
+        Returns: undefined
       }
       set_supplier_inactive: {
         Args: { _supplier_id: string }

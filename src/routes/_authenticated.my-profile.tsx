@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -10,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const Route = createFileRoute("/_authenticated/my-profile")({
-  head: () => ({ meta: [{ title: "Mi perfil — Compras" }] }),
+  head: () => pageHead("Mi perfil — Compras", "Información de contacto de tu cuenta de proveedor."),
   component: MyProfile,
 });
 

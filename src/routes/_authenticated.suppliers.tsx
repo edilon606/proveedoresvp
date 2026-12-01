@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { toast } from "sonner";
@@ -12,7 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, Users, CheckCircle2, Clock, XCircle, ChevronRight } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/suppliers")({
-  head: () => ({ meta: [{ title: "Proveedores — Compras" }] }),
+  head: () => pageHead("Proveedores — Compras", "Directorio de proveedores y su estado de aprobación."),
   component: SuppliersPage,
 });
 

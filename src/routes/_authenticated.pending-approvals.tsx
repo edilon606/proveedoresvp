@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, XCircle, FileText, Image as ImageIcon, ClipboardCheck } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/pending-approvals")({
-  head: () => ({ meta: [{ title: "Aprobaciones pendientes" }] }),
+  head: () => pageHead("Recomendaciones pendientes — Compras", "Aprobación de recomendaciones de Compras para envío de muestras."),
   component: PendingApprovalsPage,
 });
 
@@ -57,7 +58,7 @@ function PendingApprovalsPage() {
     const { error } = await supabase.rpc("approve_recommendation", { _quote_id: approving.quote_id });
     setSaving(false);
     if (error) { toast.error(error.message); return; }
-    toast.success("Recomendación aprobada. Compras podrá agendar la cita.");
+    toast.success("Recomendación aprobada. El proveedor podrá enviar su muestra.");
     setApproving(null);
     await load();
   };
@@ -81,7 +82,7 @@ function PendingApprovalsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-2"><ClipboardCheck className="h-7 w-7" /> Aprobaciones pendientes</h1>
-        <p className="text-muted-foreground">Revisa recomendaciones de Compras y agenda una cita.</p>
+        <p className="text-muted-foreground">Revisa las recomendaciones de Compras para habilitar el envío de muestras.</p>
       </div>
 
       {rows === null && <p className="text-muted-foreground">Cargando…</p>}
@@ -130,8 +131,8 @@ function PendingApprovalsPage() {
         <DialogContent>
           <DialogHeader><DialogTitle>Aprobar recomendación de {approving?.supplier_nombre}</DialogTitle></DialogHeader>
           <div className="text-sm text-muted-foreground">
-            La propuesta quedará como <span className="font-medium text-foreground">Aprobada — Pendiente de cita</span>.
-            El área de <span className="font-medium text-foreground">Compras</span> será responsable de agendar la cita con el proveedor.
+            La propuesta quedará como <span className="font-medium text-foreground">Aprobada — Muestra pendiente de envío</span>.
+            El <span className="font-medium text-foreground">proveedor</span> podrá enviar su muestra con fotografía y Almacén confirmará su recepción física.
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproving(null)}>Cancelar</Button>

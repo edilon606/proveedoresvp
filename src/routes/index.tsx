@@ -1,13 +1,9 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Compras — Sistema de Gestión" },
-      { name: "description", content: "Sistema de gestión de compras con control de roles y aprobaciones." },
-    ],
-  }),
+  head: () => pageHead("Compras — Sistema de Gestión", "Sistema de gestión de compras con control de roles y aprobaciones."),
   component: Index,
 });
 

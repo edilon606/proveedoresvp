@@ -13,7 +13,7 @@
     "server": {
       "name": "compras-mcp",
       "version": "0.1.0",
-      "title": "Compras — Agent tools"
+      "title": "Compras \u2014 Agent tools"
     },
     "tools": [
       {
@@ -108,9 +108,9 @@
         "outputSchema": null
       },
       {
-        "name": "list_appointments",
-        "title": "List supplier appointments",
-        "description": "List supplier appointments visible to the signed-in user, most recent first.",
+        "name": "list_samples",
+        "title": "List physical samples",
+        "description": "List sample shipments and confirmed warehouse receipts visible to the signed-in user.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -121,8 +121,13 @@
           "type": "object",
           "properties": {
             "estado": {
-              "description": "Optional appointment state filter.",
-              "type": "string"
+              "description": "Optional sample state filter.",
+              "type": "string",
+              "enum": [
+                "pendiente_envio",
+                "enviada",
+                "recibida"
+              ]
             },
             "limit": {
               "type": "integer",

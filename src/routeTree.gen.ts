@@ -25,8 +25,10 @@ import { Route as AuthenticatedMaterialsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedMyAppointmentsRouteImport } from './routes/_authenticated.my-appointments'
 import { Route as AuthenticatedMyEvaluationsRouteImport } from './routes/_authenticated.my-evaluations'
 import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated.my-profile'
+import { Route as AuthenticatedMySamplesRouteImport } from './routes/_authenticated.my-samples'
 import { Route as AuthenticatedPendingApprovalsRouteImport } from './routes/_authenticated.pending-approvals'
 import { Route as AuthenticatedPurchasesRouteImport } from './routes/_authenticated.purchases'
+import { Route as AuthenticatedSamplesRouteImport } from './routes/_authenticated.samples'
 import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated.suppliers'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
@@ -120,6 +122,11 @@ const AuthenticatedMyProfileRoute = AuthenticatedMyProfileRouteImport.update({
   path: '/my-profile',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedMySamplesRoute = AuthenticatedMySamplesRouteImport.update({
+  id: '/my-samples',
+  path: '/my-samples',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedPendingApprovalsRoute =
   AuthenticatedPendingApprovalsRouteImport.update({
     id: '/pending-approvals',
@@ -129,6 +136,11 @@ const AuthenticatedPendingApprovalsRoute =
 const AuthenticatedPurchasesRoute = AuthenticatedPurchasesRouteImport.update({
   id: '/purchases',
   path: '/purchases',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSamplesRoute = AuthenticatedSamplesRouteImport.update({
+  id: '/samples',
+  path: '/samples',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedSuppliersRoute = AuthenticatedSuppliersRouteImport.update({
@@ -181,8 +193,10 @@ export interface FileRoutesByFullPath {
   '/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/my-evaluations': typeof AuthenticatedMyEvaluationsRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
+  '/my-samples': typeof AuthenticatedMySamplesRoute
   '/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
+  '/samples': typeof AuthenticatedSamplesRoute
   '/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -206,8 +220,10 @@ export interface FileRoutesByTo {
   '/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/my-evaluations': typeof AuthenticatedMyEvaluationsRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
+  '/my-samples': typeof AuthenticatedMySamplesRoute
   '/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
+  '/samples': typeof AuthenticatedSamplesRoute
   '/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -233,8 +249,10 @@ export interface FileRoutesById {
   '/_authenticated/my-appointments': typeof AuthenticatedMyAppointmentsRoute
   '/_authenticated/my-evaluations': typeof AuthenticatedMyEvaluationsRoute
   '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
+  '/_authenticated/my-samples': typeof AuthenticatedMySamplesRoute
   '/_authenticated/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/_authenticated/purchases': typeof AuthenticatedPurchasesRoute
+  '/_authenticated/samples': typeof AuthenticatedSamplesRoute
   '/_authenticated/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -260,8 +278,10 @@ export interface FileRouteTypes {
     | '/my-appointments'
     | '/my-evaluations'
     | '/my-profile'
+    | '/my-samples'
     | '/pending-approvals'
     | '/purchases'
+    | '/samples'
     | '/suppliers'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -285,8 +305,10 @@ export interface FileRouteTypes {
     | '/my-appointments'
     | '/my-evaluations'
     | '/my-profile'
+    | '/my-samples'
     | '/pending-approvals'
     | '/purchases'
+    | '/samples'
     | '/suppliers'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -311,8 +333,10 @@ export interface FileRouteTypes {
     | '/_authenticated/my-appointments'
     | '/_authenticated/my-evaluations'
     | '/_authenticated/my-profile'
+    | '/_authenticated/my-samples'
     | '/_authenticated/pending-approvals'
     | '/_authenticated/purchases'
+    | '/_authenticated/samples'
     | '/_authenticated/suppliers'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -446,6 +470,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMyProfileRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/my-samples': {
+      id: '/_authenticated/my-samples'
+      path: '/my-samples'
+      fullPath: '/my-samples'
+      preLoaderRoute: typeof AuthenticatedMySamplesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/pending-approvals': {
       id: '/_authenticated/pending-approvals'
       path: '/pending-approvals'
@@ -458,6 +489,13 @@ declare module '@tanstack/react-router' {
       path: '/purchases'
       fullPath: '/purchases'
       preLoaderRoute: typeof AuthenticatedPurchasesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/samples': {
+      id: '/_authenticated/samples'
+      path: '/samples'
+      fullPath: '/samples'
+      preLoaderRoute: typeof AuthenticatedSamplesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/suppliers': {
@@ -530,8 +568,10 @@ interface AuthenticatedRouteChildren {
   AuthenticatedMyAppointmentsRoute: typeof AuthenticatedMyAppointmentsRoute
   AuthenticatedMyEvaluationsRoute: typeof AuthenticatedMyEvaluationsRoute
   AuthenticatedMyProfileRoute: typeof AuthenticatedMyProfileRoute
+  AuthenticatedMySamplesRoute: typeof AuthenticatedMySamplesRoute
   AuthenticatedPendingApprovalsRoute: typeof AuthenticatedPendingApprovalsRoute
   AuthenticatedPurchasesRoute: typeof AuthenticatedPurchasesRoute
+  AuthenticatedSamplesRoute: typeof AuthenticatedSamplesRoute
   AuthenticatedSuppliersRoute: typeof AuthenticatedSuppliersRouteWithChildren
   AuthenticatedTendersIdRoute: typeof AuthenticatedTendersIdRoute
   AuthenticatedTendersIndexRoute: typeof AuthenticatedTendersIndexRoute
@@ -548,8 +588,10 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedMyAppointmentsRoute: AuthenticatedMyAppointmentsRoute,
   AuthenticatedMyEvaluationsRoute: AuthenticatedMyEvaluationsRoute,
   AuthenticatedMyProfileRoute: AuthenticatedMyProfileRoute,
+  AuthenticatedMySamplesRoute: AuthenticatedMySamplesRoute,
   AuthenticatedPendingApprovalsRoute: AuthenticatedPendingApprovalsRoute,
   AuthenticatedPurchasesRoute: AuthenticatedPurchasesRoute,
+  AuthenticatedSamplesRoute: AuthenticatedSamplesRoute,
   AuthenticatedSuppliersRoute: AuthenticatedSuppliersRouteWithChildren,
   AuthenticatedTendersIdRoute: AuthenticatedTendersIdRoute,
   AuthenticatedTendersIndexRoute: AuthenticatedTendersIndexRoute,

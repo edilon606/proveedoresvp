@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -15,12 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ShoppingCart } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({
-    meta: [
-      { title: "Acceso — Compras" },
-      { name: "description", content: "Inicia sesión o crea una cuenta en el sistema Compras." },
-    ],
-  }),
+  head: () => pageHead("Acceso — Compras", "Inicia sesión o crea una cuenta en el sistema Compras."),
   validateSearch: (s: Record<string, unknown>) => ({
     next: typeof s.next === "string" ? s.next : undefined,
   }),

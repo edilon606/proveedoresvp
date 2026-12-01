@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
@@ -16,10 +17,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ArrowLeft, Star, Award, X, FileText, Image as ImageIcon, Plus, Trash2, ListChecks, Save, Mail, Phone, Building2, User as UserIcon, Calendar, Maximize2, MessageSquare, AlertTriangle } from "lucide-react";
+import { SampleProcess, SamplePhoto, type SampleRow } from "@/components/samples/SampleProcess";
+import { sampleReadyForAward, type SampleState } from "@/lib/sample-rules";
 import { REQ_TYPE_LABEL, type RequirementType } from "@/lib/tender-requirements";
 
 export const Route = createFileRoute("/_authenticated/tenders/$id")({
-  head: () => ({ meta: [{ title: "Detalle de licitación" }] }),
+  head: () => pageHead("Detalle de licitación — Compras", "Propuestas, muestras físicas y seguimiento de la licitación."),
   component: TenderDetailPage,
 });
 
@@ -42,7 +45,7 @@ interface Quote {
   motivo_rechazo: string | null;
 }
 interface SupplierLite { id: string; nombre: string; apellido: string; empresa: string | null; email: string | null; telefono: string | null; estado: string | null; }
-interface HistoryRow { id: string; evento: string; created_at: string; payload: Record<string, unknown> | null; }
+interface HistoryRow { id: string; evento: string; created_at: string; payload: Record<string, unknown> | null; actor_nombre: string | null; }
 interface Requirement {
   id: string; tender_id: string; orden: number;
   nombre: string | null; requisito: string | null;
@@ -80,7 +83,7 @@ function TenderDetailPage() {
   const [myQuote, setMyQuote] = useState<Quote | null>(null);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [responses, setResponses] = useState<Record<string, RespValue>>({}); // by requirement_id
-  const [apptByQuote, setApptByQuote] = useState<Record<string, string>>({}); // quote_id -> latest appointment estado
+  const [sampleByQuote, setSampleByQuote] = useState<Record<string, SampleState>>({});
 
   // new-req form (admin)
   const [newReq, setNewReq] = useState<{ nombre: string; tipo: RequirementType; valor_esperado: string; obligatorio: boolean; opcionesText: string }>({ nombre: "", tipo: "texto", valor_esperado: "", obligatorio: true, opcionesText: "" });
@@ -165,27 +168,17 @@ function TenderDetailPage() {
       setResponses(map);
     }
 
-    if (canManage) {
-      const { data: hist } = await supabase.from("tender_history").select("id,evento,created_at,payload").eq("tender_id", id).order("created_at", { ascending: false });
-      setHistory((hist as HistoryRow[]) ?? []);
-    }
-
-    // Load appointments for this tender to determine which quotes are ready to be awarded
-    if (qs.length > 0) {
-      const { data: appts } = await supabase
-        .from("supplier_appointments")
-        .select("quote_id, estado, created_at")
-        .eq("tender_id", id)
-        .order("created_at", { ascending: false });
-      const map: Record<string, string> = {};
-      ((appts as { quote_id: string; estado: string; created_at: string }[]) ?? []).forEach((a) => {
-        if (!map[a.quote_id]) map[a.quote_id] = a.estado; // latest first due to order
-      });
-      setApptByQuote(map);
-    } else {
-      setApptByQuote({});
-    }
+    const { data: hist, error: historyError } = await supabase.rpc("list_sample_tender_history", { _tender_id: id });
+    if (historyError) toast.error(historyError.message);
+    setHistory((hist as HistoryRow[]) ?? []);
   }, [id, profile, isProveedor, canManage]);
+
+  const samplesChanged = useCallback((rows: SampleRow[]) => {
+    const states: Record<string, SampleState> = {};
+    for (const row of rows) states[row.quote_id] = row.estado as SampleState;
+    setSampleByQuote(states);
+    void load();
+  }, [load]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -741,7 +734,7 @@ function TenderDetailPage() {
                             <Button size="sm" variant="ghost" onClick={() => toggleRecommended(q)}>
                               <Star className={`h-4 w-4 ${q.recomendado ? "fill-warning text-warning" : ""}`} />
                             </Button>
-                            {isOpen && (q.aprobacion_estado === "aprobada" || (isAdmin && q.recomendado && q.aprobacion_estado === "pendiente")) && (
+                            {isOpen && sampleReadyForAward(sampleByQuote[q.id]) && (q.aprobacion_estado === "aprobada" || (isAdmin && q.recomendado && q.aprobacion_estado === "pendiente")) && (
                               <Button size="sm" onClick={() => setConfirmTarget(q)}><Award className="h-4 w-4 mr-1" /> Adjudicar Licitación</Button>
                             )}
                           </div>
@@ -772,18 +765,26 @@ function TenderDetailPage() {
 
 
 
-      {canManage && history.length > 0 && (
+      <SampleProcess tenderId={tender.id} onChanged={samplesChanged} />
+
+      {history.length > 0 && (
         <Card>
           <CardHeader><CardTitle>Historial</CardTitle></CardHeader>
           <CardContent className="p-0">
             <Table>
-              <TableHeader><TableRow><TableHead>Evento</TableHead><TableHead>Fecha</TableHead><TableHead>Detalle</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Evento</TableHead><TableHead>Fecha</TableHead><TableHead>Responsable</TableHead><TableHead>Detalle</TableHead></TableRow></TableHeader>
               <TableBody>
                 {history.map((h) => (
                   <TableRow key={h.id}>
-                    <TableCell>{h.evento}</TableCell>
+                    <TableCell>{({ recomendacion_enviada: "Recomendación de Compras", recomendacion_aprobada: "Aprobación de Administrador", muestra_pendiente_envio: "Muestra pendiente de envío", muestra_enviada: "Muestra enviada", muestra_recibida: "Muestra recibida por almacén" } as Record<string, string>)[h.evento] ?? h.evento}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleString("es-MX")}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{h.payload ? JSON.stringify(h.payload) : "—"}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{h.actor_nombre || "—"}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {h.evento.startsWith("muestra_") ? <div className="space-y-2">
+                        <span>{h.evento === "muestra_recibida" ? "Muestra recibida" : h.evento === "muestra_enviada" ? "Pendiente de recepción física" : "Pendiente de envío"}</span>
+                        {typeof h.payload?.["foto_path"] === "string" && <SamplePhoto path={h.payload["foto_path"]} alt="Fotografía de la muestra en el historial" compact />}
+                      </div> : h.payload ? JSON.stringify(h.payload) : "—"}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

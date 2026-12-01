@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tansta
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package, Receipt, Tags, Gavel, ClipboardCheck, CalendarDays, Star } from "lucide-react";
+import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package, Receipt, Tags, Gavel, ClipboardCheck, PackageCheck, Send, Star } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthLayout,
@@ -34,7 +34,7 @@ function AuthLayout() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card sticky top-0 z-10">
-        <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between gap-4">
+        <div className="mx-auto max-w-6xl px-4 min-h-14 py-2 flex items-center justify-between gap-x-4 gap-y-2 flex-wrap">
           <Link to="/dashboard" className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
               <ShoppingCart className="h-4 w-4" />
@@ -42,7 +42,7 @@ function AuthLayout() {
             <span className="font-semibold">Compras</span>
           </Link>
 
-          <nav className="flex items-center gap-1 flex-wrap">
+          <nav className="order-3 w-full min-w-0 flex items-center gap-1 overflow-x-auto xl:order-none xl:w-auto xl:flex-1 [&>a]:shrink-0">
             <Link to="/dashboard">
               <Button variant={location.pathname === "/dashboard" ? "secondary" : "ghost"} size="sm">
                 <LayoutDashboard className="h-4 w-4 mr-1.5" /> Dashboard
@@ -102,17 +102,17 @@ function AuthLayout() {
               </Link>
             )}
             {(isAdmin || profile.rol === "compras") && (
-              <Link to="/appointments">
-                <Button variant={location.pathname === "/appointments" ? "secondary" : "ghost"} size="sm">
-                  <CalendarDays className="h-4 w-4 mr-1.5" /> Citas
+              <Link to="/samples">
+                <Button variant={location.pathname === "/samples" ? "secondary" : "ghost"} size="sm">
+                  <PackageCheck className="h-4 w-4 mr-1.5" /> Almacén de recepción
                 </Button>
               </Link>
             )}
             {isProveedor && (
               <>
-                <Link to="/my-appointments">
-                  <Button variant={location.pathname === "/my-appointments" ? "secondary" : "ghost"} size="sm">
-                    <CalendarDays className="h-4 w-4 mr-1.5" /> Mis citas
+                <Link to="/my-samples">
+                  <Button variant={location.pathname === "/my-samples" ? "secondary" : "ghost"} size="sm">
+                    <Send className="h-4 w-4 mr-1.5" /> Envío de muestra
                   </Button>
                 </Link>
                 <Link to="/my-evaluations">
@@ -130,7 +130,7 @@ function AuthLayout() {
           </nav>
 
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <div className="hidden sm:flex flex-col text-right text-xs">
               <span className="font-medium leading-tight">{profile.nombre} {profile.apellido}</span>
               <span className="text-muted-foreground capitalize">{profile.rol}</span>

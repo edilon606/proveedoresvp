@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +29,7 @@ function oauthNs(): OAuthNs {
 }
 
 export const Route = createFileRoute("/.lovable/oauth/consent")({
+  head: () => pageHead("Autorizar conexión — Compras", "Autoriza el acceso de una aplicación a tu cuenta de Compras."),
   ssr: false,
   validateSearch: (s: Record<string, unknown>) => ({
     authorization_id: typeof s.authorization_id === "string" ? s.authorization_id : "",
