@@ -16,6 +16,8 @@ export interface Profile {
   empresa: string | null;
   rfc: string | null;
   telefono: string | null;
+  telefono_verificado?: string | null;
+  telefono_verificado_at?: string | null;
 }
 
 interface AuthContextValue {
@@ -41,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { data } = await supabase
       .from("profiles")
-      .select("id,nombre,apellido,email,rol,estado,empresa,rfc,telefono")
+      .select("id,nombre,apellido,email,rol,estado,empresa,rfc,telefono,telefono_verificado,telefono_verificado_at")
       .eq("id", uid)
       .maybeSingle();
     setProfile((data as Profile | null) ?? null);

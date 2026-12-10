@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ShoppingCart } from "lucide-react";
+import { PhoneVerifier } from "@/components/auth/PhoneVerifier";
 
 export const Route = createFileRoute("/auth")({
   head: () => pageHead("Acceso — Compras", "Inicia sesión o crea una cuenta en el sistema Compras."),
@@ -59,7 +60,7 @@ function AuthPage() {
   const [pass2, setPass2] = useState("");
   const [empresa, setEmpresa] = useState("");
   const [rfc, setRfc] = useState("");
-  const [telefono, setTelefono] = useState("");
+  const [phoneToken, setPhoneToken] = useState<string | null>(null);
   const [regLoading, setRegLoading] = useState(false);
   const [categories, setCategories] = useState<{ id: string; nombre: string }[]>([]);
   const [selectedCats, setSelectedCats] = useState<string[]>([]);
@@ -135,12 +136,13 @@ function AuthPage() {
       if (rol === "proveedor") {
         const provSchema = z.object({
           empresa: z.string().trim().min(1, "Empresa requerida").max(120),
-          rfc: z.string().trim().min(1, "RFC requerido").max(20),
-          telefono: z.string().trim().min(7, "Teléfono requerido").max(20),
+          rfc: z.string().trim().min(12, "RFC inválido").max(20),
         });
-        provSchema.parse({ empresa, rfc, telefono });
+        provSchema.parse({ empresa, rfc });
         if (selectedCats.length === 0) throw new Error("Selecciona al menos una categoría");
       }
+
+      if (!phoneToken) throw new Error("Verifica tu teléfono celular antes de crear la cuenta");
 
       const redirectUrl = `${window.location.origin}${nextPath}`;
       const { data, error } = await supabase.auth.signUp({
@@ -151,17 +153,21 @@ function AuthPage() {
       if (error) throw error;
       if (!data.user) throw new Error("No se pudo crear la cuenta.");
 
-      const { data: statusData, error: rpcError } = await supabase.rpc("register_profile", {
+      const { data: statusData, error: rpcError } = await supabase.rpc("register_verified_profile", {
         p_nombre: nombre.trim(),
         p_apellido: apellido.trim(),
         p_email: email.trim(),
         p_rol: rol,
         p_empresa: rol === "proveedor" ? empresa.trim() : undefined,
         p_rfc: rol === "proveedor" ? rfc.trim() : undefined,
-        p_telefono: rol === "proveedor" ? telefono.trim() : undefined,
+        p_phone_token: phoneToken,
         p_categorias: rol === "proveedor" ? selectedCats : undefined,
       } as never);
-      if (rpcError) throw rpcError;
+      if (rpcError) {
+        await supabase.auth.signOut();
+        setPhoneToken(null);
+        throw rpcError;
+      }
 
       const status = statusData as "pendiente" | "aprobado" | "licitante";
 
@@ -275,18 +281,12 @@ function AuthPage() {
                   {rol === "proveedor" && (
                     <div className="space-y-3 pt-1 border-t pt-3">
                       <div className="space-y-1.5">
-                        <Label htmlFor="emp">Empresa *</Label>
+                        <Label htmlFor="emp">Razón social *</Label>
                         <Input id="emp" required value={empresa} onChange={(e) => setEmpresa(e.target.value)} />
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label htmlFor="rfc">RFC *</Label>
-                          <Input id="rfc" required value={rfc} onChange={(e) => setRfc(e.target.value)} />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="tel">Teléfono *</Label>
-                          <Input id="tel" required value={telefono} onChange={(e) => setTelefono(e.target.value)} />
-                        </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="rfc">RFC *</Label>
+                        <Input id="rfc" required value={rfc} onChange={(e) => setRfc(e.target.value.toUpperCase())} />
                       </div>
                       <div className="space-y-2">
                         <Label>Categorías *</Label>
@@ -307,7 +307,9 @@ function AuthPage() {
                     </div>
                   )}
 
-                  <Button type="submit" className="w-full" disabled={regLoading}>
+                  <PhoneVerifier verified={!!phoneToken} onVerified={(t) => setPhoneToken(t)} />
+
+                  <Button type="submit" className="w-full" disabled={regLoading || !phoneToken}>
                     {regLoading ? "Creando cuenta…" : "Crear cuenta"}
                   </Button>
                   <p className="text-xs text-muted-foreground text-center">

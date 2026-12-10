@@ -28,6 +28,7 @@ import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authentica
 import { Route as AuthenticatedMySamplesRouteImport } from './routes/_authenticated.my-samples'
 import { Route as AuthenticatedPendingApprovalsRouteImport } from './routes/_authenticated.pending-approvals'
 import { Route as AuthenticatedPurchasesRouteImport } from './routes/_authenticated.purchases'
+import { Route as AuthenticatedRegistrationAuditRouteImport } from './routes/_authenticated.registration-audit'
 import { Route as AuthenticatedSamplesRouteImport } from './routes/_authenticated.samples'
 import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated.suppliers'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
@@ -138,6 +139,12 @@ const AuthenticatedPurchasesRoute = AuthenticatedPurchasesRouteImport.update({
   path: '/purchases',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedRegistrationAuditRoute =
+  AuthenticatedRegistrationAuditRouteImport.update({
+    id: '/registration-audit',
+    path: '/registration-audit',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedSamplesRoute = AuthenticatedSamplesRouteImport.update({
   id: '/samples',
   path: '/samples',
@@ -196,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/my-samples': typeof AuthenticatedMySamplesRoute
   '/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
+  '/registration-audit': typeof AuthenticatedRegistrationAuditRoute
   '/samples': typeof AuthenticatedSamplesRoute
   '/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -223,6 +231,7 @@ export interface FileRoutesByTo {
   '/my-samples': typeof AuthenticatedMySamplesRoute
   '/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
+  '/registration-audit': typeof AuthenticatedRegistrationAuditRoute
   '/samples': typeof AuthenticatedSamplesRoute
   '/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -252,6 +261,7 @@ export interface FileRoutesById {
   '/_authenticated/my-samples': typeof AuthenticatedMySamplesRoute
   '/_authenticated/pending-approvals': typeof AuthenticatedPendingApprovalsRoute
   '/_authenticated/purchases': typeof AuthenticatedPurchasesRoute
+  '/_authenticated/registration-audit': typeof AuthenticatedRegistrationAuditRoute
   '/_authenticated/samples': typeof AuthenticatedSamplesRoute
   '/_authenticated/suppliers': typeof AuthenticatedSuppliersRouteWithChildren
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -281,6 +291,7 @@ export interface FileRouteTypes {
     | '/my-samples'
     | '/pending-approvals'
     | '/purchases'
+    | '/registration-audit'
     | '/samples'
     | '/suppliers'
     | '/.lovable/oauth/consent'
@@ -308,6 +319,7 @@ export interface FileRouteTypes {
     | '/my-samples'
     | '/pending-approvals'
     | '/purchases'
+    | '/registration-audit'
     | '/samples'
     | '/suppliers'
     | '/.lovable/oauth/consent'
@@ -336,6 +348,7 @@ export interface FileRouteTypes {
     | '/_authenticated/my-samples'
     | '/_authenticated/pending-approvals'
     | '/_authenticated/purchases'
+    | '/_authenticated/registration-audit'
     | '/_authenticated/samples'
     | '/_authenticated/suppliers'
     | '/.lovable/oauth/consent'
@@ -491,6 +504,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPurchasesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/registration-audit': {
+      id: '/_authenticated/registration-audit'
+      path: '/registration-audit'
+      fullPath: '/registration-audit'
+      preLoaderRoute: typeof AuthenticatedRegistrationAuditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/samples': {
       id: '/_authenticated/samples'
       path: '/samples'
@@ -571,6 +591,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedMySamplesRoute: typeof AuthenticatedMySamplesRoute
   AuthenticatedPendingApprovalsRoute: typeof AuthenticatedPendingApprovalsRoute
   AuthenticatedPurchasesRoute: typeof AuthenticatedPurchasesRoute
+  AuthenticatedRegistrationAuditRoute: typeof AuthenticatedRegistrationAuditRoute
   AuthenticatedSamplesRoute: typeof AuthenticatedSamplesRoute
   AuthenticatedSuppliersRoute: typeof AuthenticatedSuppliersRouteWithChildren
   AuthenticatedTendersIdRoute: typeof AuthenticatedTendersIdRoute
@@ -591,6 +612,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedMySamplesRoute: AuthenticatedMySamplesRoute,
   AuthenticatedPendingApprovalsRoute: AuthenticatedPendingApprovalsRoute,
   AuthenticatedPurchasesRoute: AuthenticatedPurchasesRoute,
+  AuthenticatedRegistrationAuditRoute: AuthenticatedRegistrationAuditRoute,
   AuthenticatedSamplesRoute: AuthenticatedSamplesRoute,
   AuthenticatedSuppliersRoute: AuthenticatedSuppliersRouteWithChildren,
   AuthenticatedTendersIdRoute: AuthenticatedTendersIdRoute,

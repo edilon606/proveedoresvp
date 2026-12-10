@@ -1,6 +1,5 @@
-# Sustitución de citas por muestras
-- [x] Crear envío con foto obligatoria, recepción autorizada y auditoría, conservando citas históricas.
-- [x] Sustituir pantallas, navegación, mensajes y herramienta de consulta de citas.
-- [x] Integrar estados y eventos en el detalle e historial de licitación.
-- [x] Exigir muestra recibida antes de adjudicar, manteniendo permisos y demás validaciones (respuesta del usuario).
-- [x] Verificar flujo real y permisos con cuentas de prueba; pruebas automatizadas.
+# Verificación por celular y prevención de duplicados
+- [x] Conectar Twilio y crear el servicio de verificación.
+- [x] Registro con SMS obligatorio, RFC único, bloqueos permanentes y revisión de coincidencias.
+- [x] Verificación para cuentas existentes y pantalla de auditoría para el Administrador.
+- [ ] Probar con un SMS real (requiere un celular del usuario).

@@ -60,6 +60,55 @@ export type Database = {
           },
         ]
       }
+      blocked_identities: {
+        Row: {
+          activo: boolean
+          created_at: string
+          created_by: string | null
+          email: string | null
+          estado: Database["public"]["Enums"]["user_status"]
+          id: string
+          lifted_at: string | null
+          lifted_by: string | null
+          razon_norm: string | null
+          razon_social: string | null
+          rfc_norm: string | null
+          supplier_id: string | null
+          telefono: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          estado: Database["public"]["Enums"]["user_status"]
+          id?: string
+          lifted_at?: string | null
+          lifted_by?: string | null
+          razon_norm?: string | null
+          razon_social?: string | null
+          rfc_norm?: string | null
+          supplier_id?: string | null
+          telefono?: string | null
+        }
+        Update: {
+          activo?: boolean
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          estado?: Database["public"]["Enums"]["user_status"]
+          id?: string
+          lifted_at?: string | null
+          lifted_by?: string | null
+          razon_norm?: string | null
+          razon_social?: string | null
+          rfc_norm?: string | null
+          supplier_id?: string | null
+          telefono?: string | null
+        }
+        Relationships: []
+      }
       departments: {
         Row: {
           activo: boolean
@@ -183,6 +232,34 @@ export type Database = {
           },
         ]
       }
+      phone_verification_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          phone: string
+          token_hash: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          phone: string
+          token_hash: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          phone?: string
+          token_hash?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           apellido: string
@@ -192,9 +269,12 @@ export type Database = {
           estado: Database["public"]["Enums"]["user_status"]
           id: string
           nombre: string
+          revision_duplicado: string | null
           rfc: string | null
           rol: Database["public"]["Enums"]["app_role"]
           telefono: string | null
+          telefono_verificado: string | null
+          telefono_verificado_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -205,9 +285,12 @@ export type Database = {
           estado?: Database["public"]["Enums"]["user_status"]
           id: string
           nombre: string
+          revision_duplicado?: string | null
           rfc?: string | null
           rol: Database["public"]["Enums"]["app_role"]
           telefono?: string | null
+          telefono_verificado?: string | null
+          telefono_verificado_at?: string | null
         }
         Update: {
           apellido?: string
@@ -217,9 +300,12 @@ export type Database = {
           estado?: Database["public"]["Enums"]["user_status"]
           id?: string
           nombre?: string
+          revision_duplicado?: string | null
           rfc?: string | null
           rol?: Database["public"]["Enums"]["app_role"]
           telefono?: string | null
+          telefono_verificado?: string | null
+          telefono_verificado_at?: string | null
         }
         Relationships: []
       }
@@ -534,6 +620,46 @@ export type Database = {
             referencedColumns: ["code"]
           },
         ]
+      }
+      registration_audit: {
+        Row: {
+          created_at: string
+          detalle: string | null
+          email: string | null
+          evento: string
+          id: string
+          nombre: string | null
+          razon_social: string | null
+          rfc: string | null
+          telefono: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detalle?: string | null
+          email?: string | null
+          evento: string
+          id?: string
+          nombre?: string | null
+          razon_social?: string | null
+          rfc?: string | null
+          telefono?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          detalle?: string | null
+          email?: string | null
+          evento?: string
+          id?: string
+          nombre?: string | null
+          razon_social?: string | null
+          rfc?: string | null
+          telefono?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
       }
       supplier_appointments: {
         Row: {
@@ -1260,12 +1386,14 @@ export type Database = {
         Args: { _comentarios?: string; _id: string }
         Returns: undefined
       }
+      claim_verified_phone: { Args: { _token: string }; Returns: undefined }
       close_tender: { Args: { _tender_id: string }; Returns: undefined }
       complete_appointment: {
         Args: { _comentarios?: string; _id: string }
         Returns: undefined
       }
       confirm_appointment: { Args: { _id: string }; Returns: undefined }
+      consume_phone_token: { Args: { _token: string }; Returns: string }
       convert_supplier_after_visit: {
         Args: { _appointment_id: string }
         Returns: undefined
@@ -1324,6 +1452,10 @@ export type Database = {
       }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_approved_admin: { Args: { _user_id: string }; Returns: boolean }
+      issue_phone_token: {
+        Args: { _phone: string; _token_hash: string }
+        Returns: undefined
+      }
       list_evaluations: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1463,6 +1595,8 @@ export type Database = {
           total: number
         }[]
       }
+      norm_razon: { Args: { t: string }; Returns: string }
+      norm_rfc: { Args: { t: string }; Returns: string }
       promote_supplier_to_approved: {
         Args: { _supplier_id: string }
         Returns: undefined
@@ -1504,6 +1638,19 @@ export type Database = {
           p_rfc?: string
           p_rol: Database["public"]["Enums"]["app_role"]
           p_telefono?: string
+        }
+        Returns: Database["public"]["Enums"]["user_status"]
+      }
+      register_verified_profile: {
+        Args: {
+          p_apellido: string
+          p_categorias?: string[]
+          p_email: string
+          p_empresa?: string
+          p_nombre: string
+          p_phone_token: string
+          p_rfc?: string
+          p_rol: Database["public"]["Enums"]["app_role"]
         }
         Returns: Database["public"]["Enums"]["user_status"]
       }

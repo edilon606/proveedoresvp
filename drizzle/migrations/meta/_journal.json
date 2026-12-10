@@ -57,6 +57,13 @@
       "when": 1796159133796,
       "tag": "0007_require_sample_receipt_before_award",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796880699754,
+      "tag": "0008_sms_verification_and_duplicate_prevention",
+      "breakpoints": true
     }
   ]
 }

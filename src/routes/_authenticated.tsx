@@ -1,8 +1,9 @@
 import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { ExistingPhoneGate } from "@/components/auth/ExistingPhoneGate";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package, Receipt, Tags, Gavel, ClipboardCheck, PackageCheck, Send, Star } from "lucide-react";
+import { ShoppingCart, LogOut, LayoutDashboard, UserCheck, Building2, FolderTree, Package, Receipt, Tags, Gavel, ClipboardCheck, PackageCheck, Send, Star, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthLayout,
@@ -12,6 +13,7 @@ function AuthLayout() {
   const { session, profile, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [phoneSkipped, setPhoneSkipped] = useState(false);
 
   useEffect(() => {
     if (loading) return;
@@ -29,6 +31,9 @@ function AuthLayout() {
   }
 
   const isAdmin = profile.rol === "admin";
+  if (!profile.telefono_verificado_at && !(isAdmin && phoneSkipped)) {
+    return <ExistingPhoneGate canSkip={isAdmin} onSkip={() => setPhoneSkipped(true)} />;
+  }
   const isProveedor = profile.rol === "proveedor";
 
   return (
@@ -52,6 +57,13 @@ function AuthLayout() {
               <Link to="/approvals">
                 <Button variant={location.pathname === "/approvals" ? "secondary" : "ghost"} size="sm">
                   <UserCheck className="h-4 w-4 mr-1.5" /> Aprobaciones
+                </Button>
+              </Link>
+            )}
+            {isAdmin && (
+              <Link to="/registration-audit">
+                <Button variant={location.pathname === "/registration-audit" ? "secondary" : "ghost"} size="sm">
+                  <ShieldCheck className="h-4 w-4 mr-1.5" /> Seguridad
                 </Button>
               </Link>
             )}
