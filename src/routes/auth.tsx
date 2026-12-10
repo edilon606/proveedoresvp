@@ -144,14 +144,34 @@ function AuthPage() {
 
       if (!phoneToken) throw new Error("Verifica tu teléfono celular antes de crear la cuenta");
 
+      if (rol === "proveedor") {
+        const { data: rfcFree, error: preErr } = await supabase.rpc("precheck_supplier_rfc", { p_rfc: rfc.trim() });
+        if (preErr) throw new Error("No fue posible validar el RFC. Inténtalo de nuevo.");
+        if (rfcFree === false) throw new Error("Esta empresa ya se encuentra registrada en la plataforma. Si necesitas recuperar el acceso, comunícate con el administrador.");
+      }
+
       const redirectUrl = `${window.location.origin}${nextPath}`;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password: pass,
         options: { emailRedirectTo: redirectUrl, data: { nombre, apellido } },
       });
-      if (error) throw error;
-      if (!data.user) throw new Error("No se pudo crear la cuenta.");
+      let userId = data?.user?.id;
+      if (error) {
+        // A previous attempt may have created the login but not the profile.
+        // Resume it only if the same password proves ownership and no profile exists.
+        const already = (error as { code?: string }).code === "user_already_exists" || /already registered/i.test(error.message);
+        if (!already) throw error;
+        const { data: si, error: siErr } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pass });
+        if (siErr || !si.user) throw new Error("Este correo ya está registrado. Inicia sesión o comunícate con el administrador.");
+        const { data: existing } = await supabase.from("profiles").select("id").eq("id", si.user.id).maybeSingle();
+        if (existing) {
+          await supabase.auth.signOut();
+          throw new Error("Este correo ya está registrado. Inicia sesión con tu cuenta.");
+        }
+        userId = si.user.id;
+      }
+      if (!userId) throw new Error("No se pudo crear la cuenta.");
 
       const { data: statusData, error: rpcError } = await supabase.rpc("register_verified_profile", {
         p_nombre: nombre.trim(),

@@ -1597,6 +1597,7 @@ export type Database = {
       }
       norm_razon: { Args: { t: string }; Returns: string }
       norm_rfc: { Args: { t: string }; Returns: string }
+      precheck_supplier_rfc: { Args: { p_rfc: string }; Returns: boolean }
       promote_supplier_to_approved: {
         Args: { _supplier_id: string }
         Returns: undefined

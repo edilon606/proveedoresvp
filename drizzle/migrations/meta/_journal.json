@@ -64,6 +64,13 @@
       "when": 1796880699754,
       "tag": "0008_sms_verification_and_duplicate_prevention",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796881230448,
+      "tag": "0009_registration_precheck",
+      "breakpoints": true
     }
   ]
 }
